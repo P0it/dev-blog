@@ -21,7 +21,7 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 |---|---|---|
 | 1강 이론 (60분) | Agent 의 일곱 기능(추론·계획·도구·기억·관찰·실행·자기 검증), Agent Loop, 구성요소 표, 챗봇과의 차이, LLM·Workflow·Agent, 기능 × 예제 지도, Claude Agent SDK ↔ LangGraph 대응표 | 1편 |
 | 2강 LangChain·LangGraph 맛보기 (60분) | `@tool` 이 LLM 에게 보이는 모양, State·Node·Edge 와 검증 재시도(상한 2), 노드에서 Claude 부르기 + `interrupt` 승인 | 2편 |
-| 7강 부록 LangChain 핵심 축약 | 구독으로 도는 `ChatClaudeCode` 래퍼, `prompt | llm | parser`, few-shot·partial, 모델 바꿔 끼우기, 출력 파서, 체크포인터 메모리, BM25 RAG(두 글자 자르기), 입문서 목차 ↔ Agent SDK | 2편 |
+| 7강 부록 LangChain 핵심 축약 | 구독으로 도는 `ChatClaudeCode` 래퍼, 프롬프트 → 모델 → 파서 체인, few-shot·partial, 모델 바꿔 끼우기, 출력 파서, 체크포인터 메모리, BM25 RAG(두 글자 자르기), 입문서 목차 ↔ Agent SDK | 2편 |
 | 3강 예제 1 매출 보고서 (7단계) | 계산은 Python, `@tool` + `create_sdk_mcp_server`, 스트림 메시지, Agent Loop 찍기, `is_error` 로 회복, `max_turns`, 자기 검증 + `resume`, `can_use_tool` 승인 | 3편 |
 | 4강 예제 2 문의 라우터 (7단계) | 환불 규칙은 코드, `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프(`transfer_to_*`), 위임(서브에이전트)과의 차이, SQLite 기억 + `resume`, 훅 마스킹·인자 검사, 승인 대기열, 출력 검사 | 4편 (6단계 시나리오 시험은 6편) |
 | 5강 예제 3 멀티 에이전트 (7단계) | 역할 계약, Planner·Researcher·Analyst, 근거·지표를 코드로 확인, `asyncio.gather` + fan-in, Writer·Reviewer 루브릭(재작성 2회) + 사람 검토, Workflow vs Supervisor(`allowed_next`), trace | 5편 (6단계 trace·가짜 SDK 는 6편) |
@@ -36,6 +36,8 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 | 4 | PostToolUse 훅의 `updatedMCPToolOutput` 으로 도구 결과를 가린다 | 모든 도구에 쓰는 `updatedToolOutput` 을 쓴다(SDK 가 이쪽을 권장) | `claude_agent_sdk/types.py` `PostToolUseHookSpecificOutput` |
 | 1·3 | `max_turns` 에 닿으면 `error_max_turns` | 종료 `subtype` 다섯 개(`success`·`error_max_turns`·`error_max_budget_usd`·`error_during_execution`·`error_max_structured_output_retries`)와 비용 상한 `max_budget_usd` 를 함께 적는다 | Agent SDK 「Agent loop」 Handle the result |
 | 3 | `can_use_tool` 은 `allowed_tools` 에 없는 도구에만 불린다 | 권한 판정 여섯 단계(훅 → deny → ask → 모드 → allow → `can_use_tool`)를 표로 적고, 모든 호출을 보려면 `PreToolUse` 훅을 쓴다고 적는다 | Agent SDK 「Configure permissions」 |
+| 3 | 존재하지 않는 달을 물으면 LLM이 입력을 고쳐 다시 부른다 | 이번 실행(haiku)에서는 고치지 않고 가능한 달을 알려 주며 되물었다. 둘 다 정상 행동이고 핵심은 빈 결과 대신 `is_error` 로 돌려주는 것이라고 적었다. 거절이 `is_error` 관찰과 `permission_denials` 로 남는 것도 실제 출력으로 넣음 | 2026-11-30 실행 |
+| 3 | 보고서 숫자를 정규식으로 읽어 검증 | `output_format`(JSON Schema)으로 받아 필드 단위로 대조하는 방법을 권함 | Agent SDK 「Structured outputs」 |
 | 3 | 매출 데이터 2026-05~10, 품목 여덟 개 | 품목 이름과 숫자를 바꿨다(문구점 매출). 함정 세 가지(전월 0원·빈 칸·기준 경계)는 살렸다 | — |
 | 4 | 쇼핑몰 주문 A101~A120 | 꽃 배달 주문으로 바꿨다. 금액 기준·빈 값·디지털 상품 함정은 같은 구조로 살렸다 | — |
 | 5 | 온라인 스토어 3개월 매출 개선안 | 동네 빵집 온라인 주문 개선안으로 바꿨다. 빈 칸·0 나누기·출처 없는 주장 함정은 살렸다 | — |
@@ -49,8 +51,8 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 `agent-basics` 편 | 상태 |
 |---|---|---|---|---|
 | 1 | 챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요? (`agent-sdk-seven-functions-agent-loop`) | 일곱 기능, Agent Loop(판단 → 행동 → 관찰), 구성요소, LLM·Workflow·Agent, `query()` 가 도는 루프, `max_turns`·`max_budget_usd`, 종료 `subtype`, SDK 대응표(Claude·OpenAI·LangGraph) | 1 · 4 · 14 | 발행 |
-| 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? (`langchain-langgraph-what-they-replace`) | 도구 = 이름·설명·스키마, `prompt | llm | parser`, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, BM25 RAG, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 발행 |
-| 3 | 매출 보고서 Agent가 숫자를 틀리지 않게 하려면 무엇을 코드에 맡길까요? | 계산은 Python, `@tool`·`create_sdk_mcp_server`·`mcp__서버__도구`, 내장 도구 끄기, 스트림 메시지 네 종류, `is_error` 로 회복, 자기 검증 + `resume`, `can_use_tool`·권한 판정 순서, 검증된 보고서만 실행 | 1 · 4 · 11 | 계획 |
+| 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? (`langchain-langgraph-what-they-replace`) | 도구 = 이름·설명·스키마, 프롬프트 → 모델 → 파서 체인, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, BM25 RAG, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 발행 |
+| 3 | 매출 보고서 Agent가 숫자를 틀리지 않게 하려면 무엇을 코드에 맡길까요? (`sales-report-agent-tools-verify-approve`) | 계산은 Python, `@tool`·`create_sdk_mcp_server`·`mcp__서버__도구`, 내장 도구 끄기, 스트림 메시지 네 종류, `is_error` 로 회복, 자기 검증 + `resume`, `can_use_tool`·권한 판정 순서, 검증된 보고서만 실행 | 1 · 4 · 11 | 발행 |
 | 4 | 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요? | `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프 vs 위임, 대화 주인, SQLite 기억·`resume`, 훅(`PreToolUse`·`PostToolUse`)·승인 대기열·출력 검사, OpenAI `handoffs`·guardrail·`SQLiteSession` | 5 · 6 · 14 · 16 | 계획 |
 | 5 | Agent 여섯이 보고서 하나를 나눠 쓰면 무엇이 달라질까요? | 역할 계약, 근거·지표 코드 확인, `asyncio.gather`·`return_exceptions`·fan-in, Reviewer 루브릭·재작성 상한·사람 검토, Workflow vs Supervisor(`allowed_next`), SDK 서브에이전트와 비교 | 14 | 계획 |
 | 6 | 내가 만든 Agent가 제대로 도는지 어떻게 확인할까요? | 세 예제 비교, 가짜 SDK(한 곳만 바꿔 끼우기), 기대 경로표, `run_id`·events.jsonl trace, `ResultMessage` 의 시간·턴·토큰·비용, 점검 질문 일곱 개 | 15 | 계획 |
