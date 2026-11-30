@@ -51,7 +51,7 @@ Vercel 은 `[skip ci]` 를 무시한다. `vercel.json` 의 `ignoreCommand` 가 �
 URL 없이 **질문·생각을 주며 "이걸로 글 써줘"** 라고 하면 → 인사이트 글 경로다.
 이 세션이 웹 리서치로 근거를 모아 의견 글을 쓴다. 규약은 `INSIGHT.md`, 커맨드는 `/insight`.
 
-**「AI Agent, 기초부터 하나씩」(agent-basics) 편을 쓰거나 "그 형식으로" 써 달라고 하면** → `/basics` 다. 한 열 읽기·세로 줄 그림·코드 ↔ 설명 색 짝 형식이고 `/study` 와 다르다(2026-11-30).
+**「AI Agent, 기초부터 하나씩」(agent-basics)·「Agent를 일하게 만들기」(agent-at-work, 계획 `docs/series/agent-at-work.md`) 편을 쓰거나 "그 형식으로" 써 달라고 하면** → `/basics` 다. 한 열 읽기·세로 줄 그림·코드 ↔ 설명 색 짝 형식이고 `/study` 와 다르다(2026-11-30).
 
 **학습 주제·시리즈 목차·수업 자료를 주며 "이걸로 글 만들어줘"** 라고 하면 → 학습 페이지 글 경로다.
 그림으로 원리가 이해되는 HTML 페이지 글을 만든다. 커맨드는 `/study`, 형식은 `POSTING.md` 5장.

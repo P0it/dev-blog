@@ -1,0 +1,476 @@
+---
+title: 이 일은 Agent에게 맡길까, 그냥 코드로 짤까요?
+slug: agent-or-workflow-llm-judgment
+excerpt: 출장비 정산을 AI Agent로 자동화하라는 말을 들었을 때 무엇을 LLM에게 맡기고 무엇을 코드로 짤지 정하는 법입니다. 다음 행동을 누가 정하느냐로 워크플로와 Agent를 나눕니다. 그리고 영수증 읽기처럼 규칙으로 적기 어려운 판단에만 LLM을 넣은 뒤 결과를 코드가 검사합니다.
+tags: [AI Agent, 워크플로, Structured Output, OpenAI API, n8n]
+category: ai
+series: agent-at-work
+series_order: 1
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/agent-or-workflow-llm-judgment-mx2v3bwd.jpg
+---
+<!-- page -->
+<!-- Agent를 일하게 만들기 1편 — 계획 docs/series/agent-at-work.md, 절차 /basics -->
+<style>
+/* AI Agent, 기초부터 하나씩(agent-basics) 공통 스타일 — npm run basics -- restyle 이 각 원고의 첫 <style> 에 구워 넣는다.
+   고치면 restyle 로 시리즈 전체를 다시 굽는다. 규약: docs/series/agent-basics.md "형식" · .claude/commands/basics.md */
+/* ── 틀: 모든 블록이 같은 왼쪽 선·같은 폭. 시선은 위에서 아래로만 간다 ── */
+.post-page .rw { max-width: 680px; margin: 0 auto; padding: clamp(40px, 7vw, 88px) 20px 120px; font-family: var(--font-sans); font-size: clamp(17px, 1.6vw, 18px); line-height: 1.85; color: var(--fg-normal); word-break: keep-all; }
+.post-page .rw *, .post-page .rw *::before, .post-page .rw *::after { box-sizing: border-box; }
+.post-page .rw p { margin: 0 0 1.5em; }
+.post-page .rw strong { color: var(--fg-strong); font-weight: 700; }
+.post-page .rw h1 { margin: 0 0 28px; font-family: var(--font-display); font-size: clamp(30px, 5.2vw, 44px); font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--fg-strong); }
+.post-page .rw .rw-lead { font-size: clamp(18px, 2vw, 20px); line-height: 1.8; margin-bottom: 0; }
+
+/* ── 섹션: 작은 질문 → 큰 답 한 줄 ── */
+.post-page .rw section { margin-top: clamp(104px, 13vw, 144px); }
+.post-page .rw h2 { margin: 0 0 16px; font-family: var(--font-sans); font-size: clamp(18px, 2vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: 0; color: var(--fg-neutral); }
+.post-page .rw .rw-ans { margin: 0 0 40px; font-family: var(--font-display); font-size: clamp(25px, 3.9vw, 33px); font-weight: 700; line-height: 1.38; letter-spacing: -0.02em; color: var(--fg-strong); }
+
+/* ── 그림: 세로 줄(나 · Agent · LLM)마다 한 사람. 글은 보낸 줄에서 받는 줄로 간다 ── */
+.post-page .rw figure { margin: 8px 0 48px; }
+.post-page .rw figcaption { margin-top: 18px; font-size: 14.5px; line-height: 1.7; color: var(--fg-neutral); }
+.post-page .sq { --life: color-mix(in srgb, var(--fg-alternative) 45%, transparent); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 30px;
+  background: linear-gradient(var(--life), var(--life)) calc(100% / 6) 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 50% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) calc(500% / 6) 0 / 1.5px 100% no-repeat; }
+.post-page .sq.agent { position: relative; isolation: isolate; padding-top: 30px; }
+.post-page .sq.agent::before { content: ""; position: absolute; z-index: -1; inset: 0 -6px -10px calc(100% / 3 - 6px); border-radius: 18px; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sq.agent::after { content: "Agent"; position: absolute; top: 4px; left: calc(100% / 3 + 6px); font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg-primary-strong); }
+.post-page .sq.agent .rw-actor { background: transparent; }
+.post-page .sq.two { grid-template-columns: repeat(2, minmax(0, 1fr)); background: linear-gradient(var(--life), var(--life)) 25% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 75% 0 / 1.5px 100% no-repeat; }
+.post-page .rw-actor { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 18px; background: var(--bg-base); text-align: center; font-size: 14px; line-height: 1.4; color: var(--fg-strong); }
+.post-page .rw-actor svg { width: 44px; height: 44px; padding: 9px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw-actor b { font-weight: 700; }
+.post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
+.post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
+.post-page .sq-m.c12 { grid-column: 1 / 3; }
+.post-page .sq-m.c23 { grid-column: 2 / 4; }
+.post-page .rw-msg { max-width: 100%; padding: 10px 14px 11px; border: 1px solid var(--line-normal); border-radius: 10px; background: var(--bg-base); color: var(--fg-strong); font-size: 13.5px; line-height: 1.5; }
+.post-page .rw-msg i { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw-msg small { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line-normal); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw-msg.ask { border-color: var(--fg-primary-strong); }
+.post-page .rw-msg.ask i { color: var(--fg-primary-strong); }
+.post-page .rw-msg.ans { border: 1.5px solid var(--fg-strong); }
+.post-page .rw-msg.ans i { color: var(--fg-strong); }
+.post-page .sq-arr { position: relative; align-self: stretch; margin: 0 25%; height: 0; border-top: 1.5px solid var(--fg-neutral); }
+.post-page .sq-arr::after { content: ""; position: absolute; top: -5.5px; border: 4.75px solid transparent; }
+.post-page .sq-m.r .sq-arr::after { right: -1px; border-right-width: 0; border-left-color: var(--fg-neutral); }
+.post-page .sq-m.l .sq-arr::after { left: -1px; border-left-width: 0; border-right-color: var(--fg-neutral); }
+/* Agent 줄 위에서 일어나는 일(도구 실행) */
+.post-page .sq-act { grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 999px; background: var(--bg-primary-tint); font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--fg-strong); }
+.post-page .sq-act svg { flex: none; width: 15px; height: 15px; color: var(--fg-primary-strong); }
+.post-page .sq-act.off { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .sq-act.off svg { color: var(--fg-alternative); }
+/* 한 바퀴 묶음 — 세로 줄을 그대로 물려받는다 */
+.post-page .sq-round { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: subgrid; row-gap: 30px; padding: 36px 0 22px; }
+.post-page .sq-round::before { content: ""; position: absolute; inset: 0 calc(100% / 6 - 26px) 0 calc(100% / 3 - 4px); border: 1.5px dashed var(--line-normal); border-radius: 14px; pointer-events: none; }
+.post-page .sq-round::after { content: attr(data-label); position: absolute; top: -10px; left: calc(100% / 3 + 8px); padding: 0 7px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+
+.post-page .rw blockquote { margin: 0 0 1.5em; padding: 0; border: 0; font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 22px); font-weight: 600; line-height: 1.6; color: var(--fg-strong); }
+.post-page .rw blockquote cite { display: block; margin-top: 8px; font-family: var(--font-sans); font-size: 14px; font-style: normal; font-weight: 400; color: var(--fg-neutral); }
+.post-page .rw .rw-refs { margin: 0; padding-left: 1.2em; font-size: 15.5px; line-height: 1.8; }
+.post-page .rw .rw-refs li { margin: 0 0 6px; }
+/* 다음 토큰 후보 막대 */
+/* 막대 그림 — 이름·막대·값 세 칸을 그림 전체가 함께 맞춰, 이름과 값은 한 줄로(어설픈 줄바꿈 방지, 2026-11-26) */
+.post-page .pb { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px 14px; max-width: 560px; line-height: 1.4; }
+.post-page .pb-in { grid-column: 1 / -1; margin: 0 0 6px; font-size: 15px; color: var(--fg-strong); }
+.post-page .pb-in b { padding: 1px 8px; border: 1.5px dashed var(--fg-primary-strong); border-radius: 6px; color: var(--fg-primary-strong); }
+.post-page .pb-r { display: contents; font-size: 14.5px; }
+.post-page .pb-r span, .post-page .pb-r em { white-space: nowrap; font-size: 14.5px; }
+.post-page .pb-r span:first-child { font-weight: 600; color: var(--fg-strong); }
+.post-page .pb-r i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-normal); }
+.post-page .pb-r.on i { background: var(--fg-primary-strong); }
+.post-page .pb-r em { font-style: normal; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--fg-neutral); text-align: right; }
+/* 도구 목록 카드 */
+.post-page .tl { display: grid; gap: 14px; }
+.post-page .tl-c { position: relative; padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; background: var(--bg-base); font-size: 14.5px; line-height: 1.65; }
+.post-page .tl-c.on { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .tl-c.on::after { content: "LLM이 고른 도구"; position: absolute; top: -11px; right: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-primary-strong); }
+.post-page .tl-c dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.post-page .tl-c dt { font-size: 12.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .tl-c dd { margin: 0; color: var(--fg-strong); }
+/* 응답 두 가지 */
+.post-page .rs { display: grid; gap: 14px; }
+.post-page .rs-c { padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.post-page .rs-c.ask { border-color: var(--fg-primary-strong); }
+.post-page .rs-c > b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--fg-neutral); }
+.post-page .rs-c.ask > b { color: var(--fg-primary-strong); }
+.post-page .rs-c .rs-j { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.75; color: var(--fg-strong); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.post-page .rs-c .rs-hl { padding: 1px 3px; border-radius: 4px; background: var(--bg-primary-tint); color: inherit; font-weight: 700; }
+.post-page .rw .after { margin-top: 40px; }
+.post-page .rw table { width: 100%; margin: 8px 0 40px; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+.post-page .rw th, .post-page .rw td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line-normal); text-align: left; vertical-align: top; }
+.post-page .rw th { font-size: 13px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw td:first-child { color: var(--fg-strong); }
+.post-page .rw td code { overflow-wrap: anywhere; }
+.post-page .rw-msg.err { border-color: #d4553f; }
+.post-page .rw-msg.err i { color: #d4553f; }
+.post-page .rw-msg u { text-decoration: none; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-neutral); }
+/* 코드 ↔ 설명 색 짝 — 예시 코드의 키와 아래 설명의 같은 낱말을 같은 색으로(POSTING 2-1, 색표는 docs/series/agent-basics.md) */
+.post-page .rw { --ck-blue: #2f6fdb; --ck-green: #12805c; --ck-violet: #7a4fd6; --ck-orange: #c0641b; --ck-pink: #b03a6f; --ck-cyan: #0e7490; --ck-brown: #946200; --ck-red: #c62828; --ck-olive: #637000; }
+[data-theme="dark"] .post-page .rw { --ck-blue: #7aa7ff; --ck-green: #4fd1a1; --ck-violet: #b79bff; --ck-orange: #f0a35e; --ck-pink: #f08bbb; --ck-cyan: #5fd0e6; --ck-brown: #e2b65c; --ck-red: #ff8a80; --ck-olive: #c3d36a; }
+.post-page .ck-blue, .post-page .ck-user { --ck: var(--ck-blue); } .post-page .ck-green, .post-page .ck-asst { --ck: var(--ck-green); }
+.post-page .ck-violet, .post-page .ck-sys { --ck: var(--ck-violet); } .post-page .ck-orange, .post-page .ck-max { --ck: var(--ck-orange); }
+.post-page .ck-pink, .post-page .ck-msg { --ck: var(--ck-pink); } .post-page .ck-cyan { --ck: var(--ck-cyan); } .post-page .ck-brown { --ck: var(--ck-brown); }
+.post-page .ck-red { --ck: var(--ck-red); } .post-page .ck-olive { --ck: var(--ck-olive); }
+.post-page .rs-j .ck { color: var(--ck); font-weight: 700; }
+.post-page .rw code.ck { padding: 0.12em 0.42em; border-radius: 5px; background: color-mix(in srgb, var(--ck) 12%, transparent); color: var(--ck); font-family: var(--font-mono); font-size: 0.86em; font-weight: 600; }
+.post-page .rw .ck-t { color: var(--ck) !important; font-weight: 700; }
+.post-page .rw mark code { background: none; padding: 0; }
+/* 요청 칸 안의 메시지 줄 */
+.post-page .rw-msg .mr { display: block; margin-top: 4px; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 12.5px; }
+.post-page .rw-msg .mr b { margin-right: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .rw-msg .mr.new { border: 1.5px solid var(--fg-strong); }
+/* 메시지 목록 — 호출마다 실려 가는 칸 */
+.post-page .ml { display: grid; gap: 22px; }
+.post-page .ml-call { position: relative; padding: 26px 14px 14px; border: 1.5px dashed var(--line-normal); border-radius: 14px; }
+.post-page .ml-call::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .ml-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid var(--line-normal); border-radius: 9px; background: var(--bg-base); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-row + .ml-row { margin-top: 6px; }
+.post-page .ml-row > span { min-width: 0; }
+.post-page .ml-row b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .ml-row.new { border: 1.5px solid var(--fg-strong); }
+.post-page .ml-row.miss { border-style: dashed; color: var(--fg-alternative); }
+.post-page .ml-out { margin-top: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg-primary-tint); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-out.err { background: color-mix(in srgb, #d4553f 14%, transparent); }
+.post-page .ml-out i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--fg-neutral); margin-right: 8px; }
+/* 이름표 단 카드(좋은 예·나쁜 예 등) */
+.post-page .cx { display: grid; gap: 22px; }
+.post-page .cx-c { position: relative; padding: 22px 16px 14px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14.5px; line-height: 1.7; color: var(--fg-strong); }
+.post-page .cx-c::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .cx-c.good { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .cx-c.good::before { color: var(--fg-primary-strong); }
+.post-page .cx-c.bad { border: 1.5px dashed #d4553f; }
+.post-page .cx-c.bad::before { color: #d4553f; }
+.post-page .cx-c p { margin: 0 0 6px; }
+.post-page .cx-c small { display: block; margin-top: 8px; font-size: 13px; color: var(--fg-neutral); }
+/* 가로 블록 띠(프롬프트 앞부분·캐시) */
+.post-page .bk { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 14px 12px; line-height: 1.4; }
+.post-page .bk-row { display: contents; font-size: 13px; }
+.post-page .bk-row > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .bk-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.post-page .bk-bar i { display: grid; place-items: center; flex: var(--f) 1 0; min-width: 0; padding: 0 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--fg-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg-subtle); border-right: 2px solid var(--bg-base); }
+.post-page .bk-bar i.c { background: var(--bg-primary-tint); }
+.post-page .bk-bar i.free { background: none; border: 1.5px dashed var(--line-normal); color: var(--fg-alternative); }
+.post-page .bk-bar i.n { background: color-mix(in srgb, #ffcc00 30%, transparent); }
+.post-page .bk-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .bk-key b { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+/* 스트리밍 조각 */
+.post-page .st { display: grid; gap: 10px; }
+.post-page .st-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.post-page .st-row > span { font-family: var(--font-mono); color: var(--fg-neutral); }
+.post-page .st-row div { display: flex; flex-wrap: wrap; gap: 4px; }
+.post-page .st-row u { text-decoration: none; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .st-row u.on { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그래프 그림 */
+.post-page .gr { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; }
+.post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
+.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: var(--bg-primary-tint); }
+.post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
+.post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
+.post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
+.post-page .gr .gr-e.dash { stroke-dasharray: 5 4; stroke: var(--fg-primary-strong); }
+.post-page .gr .gr-head { fill: var(--fg-neutral); }
+.post-page .gr .gr-t { font-family: var(--font-sans); font-size: 14px; fill: var(--fg-strong); text-anchor: middle; }
+.post-page .gr .gr-t.b { font-weight: 700; font-size: 15px; }
+.post-page .gr .gr-t.s { font-size: 12.5px; fill: var(--fg-neutral); }
+.post-page .gr .gr-t.l { text-anchor: start; }
+@media (max-width: 480px) {
+  .post-page .gr .gr-t { font-size: 20px; } .post-page .gr .gr-t.b { font-size: 21px; } .post-page .gr .gr-t.s { font-size: 17px; }
+  .post-page .rw table { font-size: 13.5px; }
+  .post-page .rw th, .post-page .rw td { padding-right: 8px; }
+  .post-page .ml-row { grid-template-columns: 1fr; gap: 2px; }
+  .post-page .bk { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .post-page .bk-row > .bk-bar { margin-bottom: 10px; }
+  .post-page .pb { gap: 10px 10px; }
+  .post-page .pb-r span, .post-page .pb-r em { font-size: 13px; }
+  .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
+  .post-page .sq, .post-page .sq-round { row-gap: 22px; }
+  .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
+}
+</style>
+<svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></g></symbol>
+<symbol id="i-calculator" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="20" x="4" y="2" rx="2" /> <line x1="8" x2="16" y1="6" y2="6" /> <line x1="16" x2="16" y1="14" y2="18" /> <path d="M16 10h.01" /> <path d="M12 10h.01" /> <path d="M8 10h.01" /> <path d="M12 14h.01" /> <path d="M8 14h.01" /> <path d="M12 18h.01" /> <path d="M8 18h.01" /></g></symbol>
+<symbol id="i-database" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></g></symbol>
+<symbol id="i-scan-line" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2" /> <path d="M17 3h2a2 2 0 0 1 2 2v2" /> <path d="M21 17v2a2 2 0 0 1-2 2h-2" /> <path d="M7 21H5a2 2 0 0 1-2-2v-2" /> <path d="M7 12h10" /></g></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></g></symbol>
+<symbol id="i-user-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 11 2 2 4-4" /> <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /> <circle cx="9" cy="7" r="4" /></g></symbol>
+<symbol id="i-user-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15H6a4 4 0 0 0-4 4v2" /> <path d="m14.305 16.53.923-.382" /> <path d="m15.228 13.852-.923-.383" /> <path d="m16.852 12.228-.383-.923" /> <path d="m16.852 17.772-.383.924" /> <path d="m19.148 12.228.383-.923" /> <path d="m19.53 18.696-.382-.924" /> <path d="m20.772 13.852.924-.383" /> <path d="m20.772 16.148.924.383" /> <circle cx="18" cy="15" r="3" /> <circle cx="9" cy="7" r="4" /></g></symbol>
+</defs></svg>
+
+<div class="rw">
+  <h1>이 일은 Agent에게 맡길까, 그냥 코드로 짤까요?</h1>
+  <p class="rw-lead">회계팀에서 출장비 정산을 AI Agent로 자동화해 보자는 이야기가 나왔습니다. 직원이 영수증 사진을 올리면 Agent가 알아서 읽고 규정을 확인하고 정산까지 끝내면 좋겠다고 합니다. 이 일을 통째로 Agent에게 맡겨도 될까요? 어디까지는 평범한 코드로 짜는 편이 나을까요?</p>
+
+  <section>
+    <h2>AI를 일에 쓰는 방법에는 어떤 것이 있나요?</h2>
+    <p class="rw-ans">LLM의 답을 누가 실행하느냐에 따라 세 가지로 나눕니다.</p>
+    <figure data-figure>
+      <div class="cx">
+        <div class="cx-c" data-label="챗봇">
+          <p>묻고 답을 받습니다. 실행은 내가 합니다.</p>
+          <small>영수증 사진을 올리고 "이거 얼마짜리야?"라고 묻는다. 금액을 정산 시스템에 옮겨 적는 건 나다.</small>
+        </div>
+        <div class="cx-c" data-label="코파일럿">
+          <p>내가 일하는 화면 안에서 제안합니다. 받아들일지는 내가 정합니다.</p>
+          <small>정산 화면에서 AI가 "금액 칸에 48,000원을 넣을까요?"라고 묻는다. 확인 버튼은 내가 누른다.</small>
+        </div>
+        <div class="cx-c good" data-label="Agent">
+          <p>목표를 받고 도구를 쓰며 끝까지 이어 갑니다.</p>
+          <small>"이번 출장비 정산해 줘"를 받고 영수증을 읽고 규정을 찾고 정산 시스템에 올리기까지 스스로 한다.</small>
+        </div>
+      </div>
+      <figcaption>세 방법 모두 안에서 답을 만드는 LLM은 같을 수 있습니다. 아래로 갈수록 사람이 하던 실행을 프로그램이 맡습니다.</figcaption>
+    </figure>
+    <p>ChatGPT에 영수증을 보여 주고 금액을 물어보는 것이 <strong>챗봇</strong>입니다. LLM은 글을 써서 돌려줄 뿐이고 정산 시스템에 입력하는 일은 사람이 합니다. 쓰던 프로그램 안에 AI가 들어와서 다음 입력을 제안하는 것은 <strong>코파일럿</strong>(copilot)이라고 부릅니다. 제안이 화면 안에서 나와서 편하지만 결정은 여전히 사람이 합니다.</p>
+    <p><strong>Agent</strong>는 목표 하나를 받고 필요한 도구를 골라 실행하고 결과를 보고 다음 일을 정하는 과정을 반복합니다. 회계팀이 바란 것은 이 마지막 모양입니다.</p>
+    <p><strong class="hl">셋을 가르는 기준은 LLM의 판단을 누가 실행하느냐입니다.</strong> 실행을 프로그램에 넘길수록 사람 손은 덜 가지만 틀렸을 때 바로잡을 사람도 줄어듭니다.</p>
+  </section>
+
+  <section>
+    <h2>Agent와 평범한 자동화 프로그램은 무엇이 다른가요?</h2>
+    <p class="rw-ans">다음에 할 일을 누가 정하느냐가 다릅니다.</p>
+    <figure data-figure data-thumb>
+      <svg class="gr" viewBox="0 0 560 350" role="img" aria-label="순서가 정해진 워크플로와 LLM이 다음 도구를 고르는 Agent 비교">
+        <defs><marker id="gr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+        <text class="gr-t b l" x="8" y="22">워크플로</text>
+        <rect class="gr-node" x="8" y="40" width="116" height="52" rx="12"/><text class="gr-t b" x="66" y="71">도착</text>
+        <rect class="gr-node on" x="150" y="40" width="116" height="52" rx="12"/><text class="gr-t b" x="208" y="71">읽기</text>
+        <rect class="gr-node" x="292" y="40" width="116" height="52" rx="12"/><text class="gr-t b" x="350" y="71">한도 확인</text>
+        <rect class="gr-node" x="434" y="40" width="116" height="52" rx="12"/><text class="gr-t b" x="492" y="71">저장</text>
+        <path class="gr-e" d="M126 66 L144 66" marker-end="url(#gr-a)"/>
+        <path class="gr-e" d="M268 66 L286 66" marker-end="url(#gr-a)"/>
+        <path class="gr-e" d="M410 66 L428 66" marker-end="url(#gr-a)"/>
+        <text class="gr-t s l" x="8" y="122">화살표를 개발자가 코드에 적어 둔다. 매번 같은 길로 간다.</text>
+        <text class="gr-t b l" x="8" y="176">Agent</text>
+        <rect class="gr-term" x="8" y="240" width="96" height="44" rx="22"/><text class="gr-t" x="56" y="267">요청</text>
+        <rect class="gr-node on" x="150" y="230" width="150" height="64" rx="14"/><text class="gr-t b" x="225" y="257">LLM</text><text class="gr-t s" x="225" y="278">다음 할 일을 고름</text>
+        <rect class="gr-node" x="400" y="190" width="150" height="44" rx="12"/><text class="gr-t b" x="475" y="218">영수증 읽기</text>
+        <rect class="gr-node" x="400" y="240" width="150" height="44" rx="12"/><text class="gr-t b" x="475" y="268">규정 찾기</text>
+        <rect class="gr-node" x="400" y="290" width="150" height="44" rx="12"/><text class="gr-t b" x="475" y="318">정산 저장</text>
+        <path class="gr-e" d="M106 262 L144 262" marker-end="url(#gr-a)"/>
+        <path class="gr-e dash" d="M302 248 C 340 232, 360 214, 394 212" marker-end="url(#gr-a)"/>
+        <path class="gr-e dash" d="M302 262 L394 262" marker-end="url(#gr-a)"/>
+        <path class="gr-e dash" d="M302 276 C 340 292, 360 310, 394 312" marker-end="url(#gr-a)"/>
+      </svg>
+      <figcaption>위는 순서가 정해진 흐름이고 아래는 LLM이 그때그때 도구를 고르는 흐름입니다. 초록 칸이 LLM, 점선이 LLM이 고르는 길입니다. 위에서도 영수증 읽기는 LLM이 할 수 있습니다.</figcaption>
+    </figure>
+    <p>영수증이 도착하면 읽은 다음 한도를 확인하고 저장한다. 이렇게 순서를 개발자가 코드에 적어 둔 흐름을 <strong>워크플로</strong>(workflow)라고 합니다. Anthropic은 워크플로를 "LLM과 도구를 미리 정한 코드 경로로 엮은 시스템"으로, Agent를 "LLM이 자기 과정과 도구 사용을 스스로 정하는 시스템"으로 구분합니다.</p>
+    <p>워크플로 안에도 LLM이 들어갈 수 있습니다. 위 그림의 "읽기" 칸처럼 사진 속 글자를 읽는 일은 LLM에게 맡기는 편이 낫습니다. 그래도 읽은 다음에 한도 확인으로 간다는 건 코드가 정합니다.</p>
+    <p><strong class="hl">LLM이 들어 있느냐가 아니라 다음 행동을 누가 고르느냐로 워크플로와 Agent를 나눕니다.</strong> 실제 시스템은 대부분 둘을 섞습니다.</p>
+  </section>
+
+  <section>
+    <h2>정산을 통째로 Agent에게 맡기면 무엇이 문제인가요?</h2>
+    <p class="rw-ans">같은 영수증도 매번 다른 길로 처리될 수 있습니다.</p>
+    <figure data-figure>
+      <div class="sq agent">
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>직원</b></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>프로그램</b><small>개발자가 짠 코드</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b></div>
+        <div class="sq-m c12 r"><span class="rw-msg">부산 출장 택시 영수증이야. 정산해 줘.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 r"><span class="rw-msg">영수증 사진 + 도구 목록<small>영수증 읽기, 한도 확인, 정산 저장</small></span><span class="sq-arr"></span></div>
+        <div class="sq-round" data-label="첫 번째 반복">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i>부탁</i>영수증을 읽어 줘</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-scan-line"/></svg>프로그램이 영수증 읽기</span>
+          <div class="sq-m c23 r"><span class="rw-msg"><i>결과</i>택시 48,000원 · 11월 12일 23:40</span><span class="sq-arr"></span></div>
+        </div>
+        <div class="sq-round" data-label="두 번째 반복">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i>부탁</i>정산에 저장해 줘</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-database"/></svg>프로그램이 정산 저장</span>
+          <div class="sq-m c23 r"><span class="rw-msg"><i>결과</i>저장 완료</span><span class="sq-arr"></span></div>
+        </div>
+        <span class="sq-act off"><svg aria-hidden="true"><use href="#i-calculator"/></svg>한도 확인은 한 번도 부르지 않음</span>
+        <div class="sq-m c12 l"><span class="rw-msg ans"><i>답</i>정산했어요.</span><span class="sq-arr"></span></div>
+      </div>
+      <figcaption>택시 한도는 3만 원이라고 해 보겠습니다. 한도 확인 도구가 목록에 있어도 LLM이 부르지 않으면 그대로 건너뜁니다.</figcaption>
+    </figure>
+    <p>Agent는 반복할 때마다 LLM이 다음 도구를 고릅니다. 어떤 날은 한도를 확인한 뒤 저장합니다. 어떤 날은 위처럼 바로 저장합니다. 시스템 프롬프트에 "저장하기 전에 반드시 한도를 확인하라"고 적으면 대부분 지킵니다. 하지만 <mark>매번 지킨다는 보장은 없습니다.</mark> 돈이 오가는 규칙을 "대부분"에 맡길 수는 없습니다.</p>
+    <p>비용과 시간도 늘어납니다. 도구를 하나 쓸 때마다 LLM을 한 번 더 부르기 때문입니다.</p>
+    <figure data-figure>
+      <div class="pb">
+        <p class="pb-in">영수증 한 장을 처리할 때 LLM을 부르는 횟수(예시)</p>
+        <div class="pb-r"><span>워크플로 (읽기만 LLM)</span><i style="--w: 25%"></i><em>1번</em></div>
+        <div class="pb-r on"><span>통째로 Agent</span><i style="--w: 100%"></i><em>4번</em></div>
+      </div>
+      <figcaption>Agent는 도구 세 개를 쓰고 답을 쓰느라 네 번 부릅니다. 부를 때마다 앞의 대화를 모두 다시 보내므로 토큰은 횟수보다 빠르게 늘어납니다.</figcaption>
+    </figure>
+    <p>Anthropic도 Agent 시스템은 더 나은 결과를 얻는 대가로 지연과 비용이 늘어난다고 적고 가장 단순한 방법부터 시작하라고 권합니다. 처리 기록을 감사할 때도 문제가 됩니다. 영수증마다 길이 달랐다면 왜 이 건은 한도를 확인하지 않았는지 설명하기 어렵습니다.</p>
+  </section>
+
+  <section>
+    <h2>그럼 어떤 판단을 LLM에게 맡기나요?</h2>
+    <p class="rw-ans">규칙으로 적기 어렵거나 사진과 글을 읽어야 하는 판단입니다.</p>
+    <figure data-figure>
+      <div class="cx">
+        <div class="cx-c good" data-label="LLM에게 맡길 일">
+          <p>구겨지고 기울어진 영수증 사진에서 가게, 금액, 날짜 읽기</p>
+          <p>"고객 미팅 끝나고 숙소로 이동"이 택시비인지 식비인지 분류하기</p>
+          <p>규정에 딱 맞지 않는 사유를 요약해서 승인자에게 보여 주기</p>
+        </div>
+        <div class="cx-c" data-label="코드로 짤 일">
+          <p>항목별 한도와 금액 비교하기, 합계와 환율 계산하기</p>
+          <p>출장 기간 안의 날짜인지 확인하기</p>
+          <p>정산 시스템에 저장하기, 승인 요청 보내기</p>
+        </div>
+      </div>
+      <figcaption>위는 매번 다른 입력을 해석해야 하는 일이고 아래는 같은 입력이면 늘 같은 답이 나와야 하는 일입니다.</figcaption>
+    </figure>
+    <p>OpenAI의 Agent 설계 가이드는 Agent를 검토할 만한 업무로 세 가지를 꼽습니다. 판단이 복잡하고 미묘한 일, 규칙이 너무 많아져 고치기 힘들어진 일, 문서나 대화처럼 정해진 형식이 없는 데이터를 많이 다루는 일입니다. 영수증 사진은 세 번째에 해당합니다. 가게마다 양식이 달라서 칸 위치를 규칙으로 적어 둘 수 없습니다.</p>
+    <p>반대로 "택시는 3만 원까지"는 규칙이 분명합니다. 코드로 쓰면 한 줄이고 언제나 같은 답이 나옵니다. LLM에게 맡기면 비용이 들고 <mark>숫자 비교나 계산을 틀릴 수도 있습니다.</mark></p>
+    <p><strong class="hl">AI를 어디에 넣을지 정할 때는 모델을 고르기 전에 이 업무에서 어떤 판단을 맡길지부터 적어 봅니다.</strong> 맡길 판단이 하나도 없으면 Agent도 LLM도 필요 없는 일입니다.</p>
+  </section>
+
+  <section>
+    <h2>실제로는 둘을 어떻게 섞나요?</h2>
+    <p class="rw-ans">순서는 코드가 정하고 판단이 필요한 칸에만 LLM을 넣습니다.</p>
+    <figure data-figure>
+      <svg class="gr" viewBox="0 0 560 470" role="img" aria-label="출장비 정산 흐름. 영수증 읽기만 LLM이 하고 나머지는 코드와 사람이 한다">
+        <defs><marker id="gr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+        <rect class="gr-term" x="200" y="8" width="160" height="40" rx="20"/><text class="gr-t" x="280" y="34">영수증 도착</text>
+        <rect class="gr-node on" x="190" y="76" width="180" height="58" rx="12"/><text class="gr-t b" x="280" y="100">영수증 읽기</text><text class="gr-t s" x="280" y="122">LLM</text>
+        <rect class="gr-node" x="190" y="164" width="180" height="58" rx="12"/><text class="gr-t b" x="280" y="188">한도·날짜 확인</text><text class="gr-t s" x="280" y="210">코드</text>
+        <rect class="gr-node" x="20" y="268" width="160" height="58" rx="12"/><text class="gr-t b" x="100" y="292">팀장 승인</text><text class="gr-t s" x="100" y="314">사람</text>
+        <rect class="gr-node" x="380" y="268" width="160" height="58" rx="12"/><text class="gr-t b" x="460" y="292">정산 저장</text><text class="gr-t s" x="460" y="314">코드</text>
+        <rect class="gr-node" x="380" y="358" width="160" height="50" rx="12"/><text class="gr-t b" x="460" y="389">결과 알림</text>
+        <rect class="gr-term" x="410" y="430" width="100" height="34" rx="17"/><text class="gr-t" x="460" y="453">끝</text>
+        <path class="gr-e" d="M280 50 L280 70" marker-end="url(#gr-b)"/>
+        <path class="gr-e" d="M280 136 L280 158" marker-end="url(#gr-b)"/>
+        <path class="gr-e" d="M190 193 L100 193 L100 262" marker-end="url(#gr-b)"/><text class="gr-t s l" x="110" y="244">넘거나 못 읽으면</text>
+        <path class="gr-e" d="M370 193 L460 193 L460 262" marker-end="url(#gr-b)"/><text class="gr-t s" x="450" y="244" style="text-anchor: end">한도 안</text>
+        <path class="gr-e" d="M182 297 L374 297" marker-end="url(#gr-b)"/><text class="gr-t s" x="278" y="287">승인되면</text>
+        <path class="gr-e" d="M460 328 L460 352" marker-end="url(#gr-b)"/>
+        <path class="gr-e" d="M460 410 L460 424" marker-end="url(#gr-b)"/>
+      </svg>
+      <figcaption>초록 칸 하나만 LLM입니다. 화살표는 모두 코드가 정하니 같은 영수증은 늘 같은 길로 갑니다.</figcaption>
+    </figure>
+    <p>LLM은 사진을 읽어서 가게, 금액, 날짜, 항목을 돌려주기만 합니다. 한도를 넘었는지, 출장 기간 안인지는 코드가 확인하고 결과에 따라 저장하거나 팀장에게 보냅니다. 저장과 알림은 LLM이 고르지 않으니 건너뛸 일도 없습니다.</p>
+    <p>n8n 같은 자동화 도구로 만들어도 구조는 같습니다. n8n은 노드를 화살표로 이어 순서를 정하는 워크플로 도구입니다. 그 안에 AI Agent 노드를 넣을 수 있습니다. LLM이 도구를 고르는 곳은 그 노드 안뿐이고 <mark>노드 바깥의 순서는 사람이 그린 화살표대로 갑니다.</mark></p>
+  </section>
+
+  <section>
+    <h2>LLM 칸이 영수증을 잘못 읽으면 어떻게 하나요?</h2>
+    <p class="rw-ans">정해진 형식으로 받고 코드가 검사합니다. 통과하지 못하면 사람에게 넘깁니다.</p>
+    <div class="rs">
+      <div class="rs-c"><b>검사를 통과한 결과</b><div class="rs-j">{
+  "store": "부산개인택시",
+  "amount": 28000,
+  "date": "2026-11-12",
+  <span class="ck ck-blue">"category"</span>: "taxi"
+}</div></div>
+      <div class="rs-c"><b>사람에게 넘길 결과</b><div class="rs-j">{
+  "store": "(읽을 수 없음)",
+  "amount": 48000,
+  "date": "2026-10-02",
+  <span class="ck ck-blue">"category"</span>: "unknown"
+}</div></div>
+    </div>
+    <p class="after">LLM에게 자유로운 문장 대신 위처럼 정해진 칸을 채운 데이터로 답하게 합니다. 항목을 뜻하는 <code class="ck ck-blue">category</code>는 고를 수 있는 값을 <code>taxi</code>, <code>meal</code>, <code>hotel</code>, <code>unknown</code> 네 가지로 정해 둡니다. 모르겠으면 아무 항목이나 고르지 말고 <code>unknown</code>을 고르라고 지시하는 것도 이 칸 덕분에 가능합니다.</p>
+    <p>형식을 지켰다고 내용까지 맞는 것은 아닙니다. OpenAI의 structured output 문서도 스키마는 형식만 보장하니 거절, 길이 초과로 잘린 응답, 스키마로 표현하지 못한 업무 규칙은 앱이 직접 확인하라고 적고 있습니다. 아래 결과는 형식은 맞지만 날짜가 출장 기간 밖이고 항목을 모릅니다.</p>
+    <p>그래서 코드가 한 번 더 봅니다. 금액이 0보다 큰지, 날짜가 출장 기간 안인지, 항목이 <code>unknown</code>이 아닌지 확인합니다. <strong class="hl">하나라도 걸리면 LLM에게 다시 시키기보다 사람에게 넘깁니다.</strong> 같은 사진을 다시 읽혀도 같은 이유로 틀릴 가능성이 크기 때문입니다.</p>
+  </section>
+
+  <section>
+    <h2>그럼 Agent는 언제 쓰나요?</h2>
+    <p class="rw-ans">할 일의 순서를 미리 다 적어 둘 수 없을 때입니다.</p>
+    <p>이번에는 직원이 영수증 대신 말로 부탁한다고 해 보겠습니다. "지난주 부산 출장비 정리해서 올려 줘." 일정표에서 출장 날짜를 찾은 다음 그 기간의 카드 내역을 검색합니다. 영수증이 빠진 건은 직원에게 물어야 합니다. 몇 번 검색할지, 무엇을 물을지가 요청마다 다릅니다. 이런 일은 화살표를 미리 다 그릴 수 없으니 Agent에게 맡깁니다.</p>
+    <p>그렇다고 앞에서 본 문제가 사라지지는 않습니다. 해결 방법은 <strong class="hl">꼭 지켜야 할 규칙을 LLM의 판단이 아니라 도구 안에 넣는 것입니다.</strong></p>
+    <figure data-figure>
+      <div class="sq agent">
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>직원</b></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>프로그램</b><small>개발자가 짠 코드</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b></div>
+        <div class="sq-m c12 r"><span class="rw-msg">지난주 부산 출장비 정리해서 올려 줘.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 r"><span class="rw-msg">요청 + 도구 목록<small>일정 찾기, 카드 내역 검색, 정산 저장, 승인 요청</small></span><span class="sq-arr"></span></div>
+        <div class="sq-round" data-label="몇 번의 반복 뒤">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i>부탁</i>택시 48,000원을 정산에 저장해 줘</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-calculator"/></svg>저장 도구가 먼저 한도를 확인</span>
+          <div class="sq-m c23 r"><span class="rw-msg err"><i>결과</i>저장 안 됨. 택시 한도 3만 원 초과, 팀장 승인 필요</span><span class="sq-arr"></span></div>
+        </div>
+        <div class="sq-round" data-label="다음 반복">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i>부탁</i>팀장 승인을 요청해 줘</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-user-check"/></svg>프로그램이 승인 요청</span>
+          <div class="sq-m c23 r"><span class="rw-msg"><i>결과</i>요청 완료</span><span class="sq-arr"></span></div>
+        </div>
+        <div class="sq-m c12 l"><span class="rw-msg ans"><i>답</i>택시비가 한도를 넘어서 팀장님께 승인을 요청했어요.</span><span class="sq-arr"></span></div>
+      </div>
+      <figcaption>앞의 그림과 같은 장면에서 바뀐 곳은 저장 도구 하나입니다. 한도 확인이 도구 안에 들어가서 LLM이 건너뛸 수 없습니다.</figcaption>
+    </figure>
+    <p>이제 한도 확인은 저장 도구가 실행될 때마다 먼저 도는 코드입니다. LLM이 바로 저장을 부탁해도 한도를 넘으면 저장되지 않고 이유가 담긴 오류가 돌아갑니다. LLM은 그 오류를 읽고 승인 요청이라는 다음 행동을 고릅니다.</p>
+    <p>되돌리기 어려운 도구도 같은 방식으로 다룹니다. 송금, 삭제, 외부 메일 발송 같은 도구는 실행 전에 사람이 확인하게 만듭니다. Agent에게 맡기는 것은 순서를 고르는 일입니다. <mark>규칙과 권한은 끝까지 코드가 지킵니다.</mark></p>
+  </section>
+
+  <section>
+    <h2>코드로 쓰면 어떻게 되나요?</h2>
+    <p class="rw-ans">LLM을 부르는 함수 하나와 그 결과를 검사하는 평범한 코드입니다.</p>
+    <p>앞의 정산 흐름도에서 "영수증 읽기" 칸이 아래 <code>read_receipt</code> 함수입니다. "한도·날짜 확인"부터 끝까지가 <code>settle</code> 함수입니다.</p>
+    <div class="cd">
+<pre data-title="settle.py" data-hl="9,20,36,43"><code class="language-python">import base64
+from typing import Literal
+from openai import OpenAI
+from pydantic import BaseModel
+
+client = OpenAI()
+
+# ① LLM이 채울 칸과 고를 수 있는 값
+class Receipt(BaseModel):
+    store: str
+    amount: int  # 원 단위
+    date: str    # YYYY-MM-DD
+    category: Literal["taxi", "meal", "hotel", "unknown"]
+
+LIMITS = {"taxi": 30_000, "meal": 20_000, "hotel": 100_000}
+
+def read_receipt(path: str) -&gt; Receipt | None:
+    image = base64.b64encode(open(path, "rb").read()).decode()
+    # ② 판단이 필요한 칸은 여기 하나
+    response = client.responses.parse(
+        model="gpt-6.2-astra",
+        input=[
+            {"role": "developer", "content": "영수증에서 가게, 금액, 날짜, 항목을 읽는다. "
+                                             "항목을 모르면 unknown 을 고른다."},
+            {"role": "user", "content": [
+                {"type": "input_image", "image_url": f"data:image/jpeg;base64,{image}"},
+            ]},
+        ],
+        text_format=Receipt,
+    )
+    return response.output_parsed  # 거절·잘림이면 None
+
+def settle(path: str, trip_start: str, trip_end: str) -&gt; str:
+    r = read_receipt(path)
+    # ③ 형식이 맞아도 업무 규칙은 코드가 확인한다
+    if r is None or r.category == "unknown" or r.amount &lt;= 0:
+        return ask_manager(path, "영수증을 읽지 못했습니다")
+    if not (trip_start &lt;= r.date &lt;= trip_end):
+        return ask_manager(path, "출장 기간 밖의 영수증입니다")
+    if r.amount &gt; LIMITS[r.category]:
+        return ask_manager(path, f"한도 {LIMITS[r.category]:,}원 초과")
+    # ④ 저장과 알림은 LLM이 고르지 않는다
+    save_expense(r)
+    notify(f"{r.store} {r.amount:,}원 정산 완료")
+    return "done"</code></pre>
+<ol class="pg-code-notes">
+  <li>LLM이 돌려줄 형식을 Pydantic 클래스로 적었습니다. <code class="ck ck-blue">category</code>는 <code>Literal</code>로 네 값만 허용해서 그 밖의 글자는 나올 수 없습니다.</li>
+  <li>LLM을 부르는 곳은 이 한 군데입니다. <code class="ck ck-pink">text_format</code>에 클래스를 넘기면 응답이 그 형식으로 와서 <code>output_parsed</code>에 객체로 담깁니다. 모델이 거절하거나 응답이 잘리면 <code>None</code>이 올 수 있습니다.</li>
+  <li>형식은 SDK가 맞춰 주지만 금액이 0보다 큰지, 날짜가 기간 안인지, 한도를 넘는지는 코드가 확인합니다. 걸리면 다시 시키지 않고 <code>ask_manager</code>로 팀장에게 넘깁니다.</li>
+  <li>저장과 알림은 조건을 모두 통과했을 때만 코드가 부릅니다. LLM이 부를지 말지를 정하지 않습니다.</li>
+</ol>
+    </div>
+    <p class="after"><code>ask_manager</code>, <code>save_expense</code>, <code>notify</code>는 회사 시스템에 맞게 짜는 평범한 함수입니다. OpenAI Python SDK 3.60(2026-11-30 기준)의 Responses API로 썼습니다. Claude API도 structured output으로 같은 구조를 만들 수 있습니다. 날짜는 <code>YYYY-MM-DD</code> 글자 그대로 비교했습니다. 실제 코드에서는 날짜 형식부터 검사합니다.</p>
+  </section>
+
+  <section>
+    <h2>참고 자료</h2>
+    <ul class="rw-refs">
+      <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic, Building effective agents (2024-12-19)</a> — 워크플로와 Agent의 정의, 가장 단순한 방법부터</li>
+      <li><a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf">OpenAI, A practical guide to building agents</a> — Agent를 검토할 업무 세 가지</li>
+      <li><a href="https://developers.openai.com/api/docs/guides/structured-outputs">OpenAI, Structured Outputs</a> — 형식은 보장하되 업무 규칙은 앱이 확인</li>
+      <li><a href="https://developers.openai.com/api/docs/guides/images-vision">OpenAI, Images and vision</a> — 이미지 입력(<code>input_image</code>)</li>
+      <li><a href="https://docs.n8n.io/integrations/builtin/cluster-nodes/root-nodes/n8n-nodes-langchain.agent/">n8n, AI Agent node</a></li>
+      <li><a href="https://project404.co.kr/materials/ai-agent-3days">프로젝트 404, AI Agent 3일 과정 강의자료</a> — 이 시리즈의 출발점</li>
+    </ul>
+  </section>
+</div>
