@@ -60,7 +60,7 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 `agent-basics` 편 | 상태 |
 |---|---|---|---|---|
 | 1 | 챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요? (`agent-sdk-seven-functions-agent-loop`) | LLM은 장부를 못 본다, 도구 = 설명서 + 실행 코드, Agent Loop(고르기 → 실행 → 관찰), 실패도 결과로 돌려주기(`is_error`), 반복 횟수의 끝(`max_turns`·`max_budget_usd`)과 멈춘 이유(`subtype`), 내장 도구·설정 끄기, OpenAI·LangGraph 대응 | 1 · 4 | 발행 (2026-11-30 새 /basics 로 다시 씀) |
-| 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? | 도구 = 이름·설명·스키마, 프롬프트 → 모델 → 파서 체인, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, BM25 RAG, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
+| 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? (`langchain-langgraph-what-they-replace`) | 도구 = 이름·설명·스키마, 프롬프트 → 모델 → 파서 체인, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 발행 |
 | 3 | 매출 보고서 Agent가 숫자를 틀리지 않게 하려면 무엇을 코드에 맡길까요? | 계산은 Python, `@tool`·`create_sdk_mcp_server`·`mcp__서버__도구`, 내장 도구 끄기, 스트림 메시지 네 종류, `is_error` 로 회복, 자기 검증 + `resume`, `can_use_tool`·권한 판정 순서, 검증된 보고서만 실행 | 1 · 4 · 11 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
 | 4 | 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요? | `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프 vs 위임, 대화 주인, SQLite 기억·`resume`, 훅(`PreToolUse`·`PostToolUse`)·승인 대기열·출력 검사, OpenAI `handoffs`·guardrail·`SQLiteSession` | 5 · 6 · 14 · 16 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
 | 5 | Agent 여섯이 보고서 하나를 나눠 쓰면 무엇이 달라질까요? | 역할 계약, 근거·지표 코드 확인, `asyncio.gather`·`return_exceptions`·fan-in, Reviewer 루브릭·재작성 상한·사람 검토, Workflow vs Supervisor(`allowed_next`), SDK 서브에이전트와 비교 | 14 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
