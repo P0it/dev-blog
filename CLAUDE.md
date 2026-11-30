@@ -51,6 +51,8 @@ Vercel 은 `[skip ci]` 를 무시한다. `vercel.json` 의 `ignoreCommand` 가 �
 URL 없이 **질문·생각을 주며 "이걸로 글 써줘"** 라고 하면 → 인사이트 글 경로다.
 이 세션이 웹 리서치로 근거를 모아 의견 글을 쓴다. 규약은 `INSIGHT.md`, 커맨드는 `/insight`.
 
+**「AI Agent, 기초부터 하나씩」(agent-basics) 편을 쓰거나 "그 형식으로" 써 달라고 하면** → `/basics` 다. 한 열 읽기·세로 줄 그림·코드 ↔ 설명 색 짝 형식이고 `/study` 와 다르다(2026-11-30).
+
 **학습 주제·시리즈 목차·수업 자료를 주며 "이걸로 글 만들어줘"** 라고 하면 → 학습 페이지 글 경로다.
 그림으로 원리가 이해되는 HTML 페이지 글을 만든다. 커맨드는 `/study`, 형식은 `POSTING.md` 5장.
 도입과 흐름은 **그 주제를 처음 접하는 중학생**도 따라오게 쓰고(2026-10-13), 본문은 개발자가 실제로 쓸 핵심(요청·응답 형식, 분기 값, 실패·비용·보안)까지 얹는다(2026-11-24). 기준은 `POSTING.md` 5-0.
@@ -75,7 +77,8 @@ AI·LLM 업계 용어는 영어·음차로 둔다(청크·리랭킹 — 억지 �
 | 고칠 것 | 원본 |
 |---|---|
 | `/portfolio` | `skills/portfolio/SKILL.md` (`~/.claude/skills/portfolio` 가 여기로 걸린 심볼릭 링크) |
-| `/algo` `/draft` `/insight` `/project` `/research` `/revise` `/scene` `/study` | `.claude/commands/*.md` |
+| `/algo` `/basics` `/draft` `/insight` `/project` `/research` `/revise` `/scene` `/study` | `.claude/commands/*.md` |
+| 「AI Agent, 기초부터 하나씩」 형식(`/basics`) | 규약 `docs/series/agent-basics.md` 「형식」·색표 · 공통 스타일 `scripts/agent-basics/style.css` · 도구 `npm run basics -- new|restyle|bake` |
 | 아이소메트릭 흐름 장면 (`/scene`) | 엔진 `scripts/iso-scene/engine.{js,css}` · 굽기 `npm run iso -- <원고>` · 규약 `POSTING.md` 5-11 · 견본 `auto-drafts/posts/iso-scene-sample.html`(적재 ✗) |
 | 시각 설명 레퍼런스 (`/study` 가 쌓는다) | `docs/visual-references.md` |
 | 시리즈 계획 (편 목록·질문·소주제·상태) | `docs/series/<slug>.md` — `/study docs/series/ai-agent.md N편` |

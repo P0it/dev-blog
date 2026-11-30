@@ -1,4 +1,4 @@
-| 초안 || 초안 || 초안 || 초안 || 5 | LLM의 답을 프로그램이 그대로 믿고 써도 될까요? (`llm-structured-output-schema-validation`) || 4 | Agent는 언제 멈추고 한 번 일하는 데 얼마나 들까요? (`agent-loop-stop-reason-cost-caching`) || 3 | LLM은 어떤 도구를 쓸지 무엇을 보고 고를까요? (`tool-description-json-schema-design`) || 2 | ChatGPT는 방금 한 말을 어떻게 기억할까요? (`llm-api-messages-tokens-stateless`) || 1 | 말만 하는 AI는 어떻게 떡볶이를 주문할까요? (`llm-tool-agent-first-step`) |# AI Agent, 기초부터 하나씩 — 시리즈 계획
+# AI Agent, 기초부터 하나씩 — 시리즈 계획
 
 LLM·Agent·RAG 를 처음 접하는 사람이 개발자로서 직접 짤 수 있는 데까지 가는 입문 트랙이다. 사용자가 2026-11-24 에
 "기존 시리즈는 잘 안 읽힌다"고 해서 시안을 만들었고,
@@ -102,7 +102,4 @@ LLM·Agent·RAG 를 처음 접하는 사람이 개발자로서 직접 짤 수 �
 
 ## 편을 만들 때
 
-1. 이 표에서 그 편의 질문·얹는 칸·핵심을 확인하고, 앞 편까지 그림에 무엇이 있었는지 본다.
-2. 공식 문서로 필드 이름·버전·권장 방식을 다시 확인한다.
-3. `/study` 절차로 쓰되 형식은 위 "형식" 표를 따른다. 1편이 견본이다.
-4. 윤문(`POSTING.md` 2-4), `npm run check:page`, 적재 후 이 표의 상태를 고친다.
+`/basics <편 번호>` 로 만든다(절차는 `.claude/commands/basics.md`). 공통 스타일은 `scripts/agent-basics/style.css` 하나뿐이고 `npm run basics -- restyle` 이 17편 모두에 다시 굽는다 — 원고의 스타일 블록을 손으로 고치지 않는다.
