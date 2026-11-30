@@ -39,6 +39,8 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 | 3 | 존재하지 않는 달을 물으면 LLM이 입력을 고쳐 다시 부른다 | 이번 실행(haiku)에서는 고치지 않고 가능한 달을 알려 주며 되물었다. 둘 다 정상 행동이고 핵심은 빈 결과 대신 `is_error` 로 돌려주는 것이라고 적었다. 거절이 `is_error` 관찰과 `permission_denials` 로 남는 것도 실제 출력으로 넣음 | 2026-11-30 실행 |
 | 3 | 보고서 숫자를 정규식으로 읽어 검증 | `output_format`(JSON Schema)으로 받아 필드 단위로 대조하는 방법을 권함 | Agent SDK 「Structured outputs」 |
 | 3 | 매출 데이터 2026-05~10, 품목 여덟 개 | 품목 이름과 숫자를 바꿨다(문구점 매출). 함정 세 가지(전월 0원·빈 칸·기준 경계)는 살렸다 | — |
+| 4 | 훅 오류 처리 없음 | 실제로 가리기 훅이 예외를 내자 원본 전화번호·주소가 LLM에게 넘어갔다. 훅 안에서 예외를 잡아 안전한 글로 닫는 코드로 씀 | 2026-11-30 실행 (0.2.189) |
+| 4 | 오류 글에 고칠 방법을 넣는다 | `PreToolUse` 거절 글에 "(예: F102)"를 넣자 LLM이 "102"를 F102로 바꿔 조회했다. 고객 정보처럼 추측하면 안 되는 값은 "고객에게 다시 물어볼 것"으로 적게 함 | 2026-11-30 실행 |
 | 4 | 쇼핑몰 주문 A101~A120 | 꽃 배달 주문으로 바꿨다. 금액 기준·빈 값·디지털 상품 함정은 같은 구조로 살렸다 | — |
 | 5 | 온라인 스토어 3개월 매출 개선안 | 동네 빵집 온라인 주문 개선안으로 바꿨다. 빈 칸·0 나누기·출처 없는 주장 함정은 살렸다 | — |
 | 2 | LangGraph 재시도 루프에 상한이 필요하다(기본 상한 25 를 전제) | langgraph 1.2.24 의 기본 `recursion_limit` 은 10007 이라 사실상 상한이 없다. 재시도 횟수는 상태에 직접 센다 | `langgraph/_internal/_config.py` `DEFAULT_RECURSION_LIMIT` |
@@ -53,7 +55,7 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 | 1 | 챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요? (`agent-sdk-seven-functions-agent-loop`) | 일곱 기능, Agent Loop(판단 → 행동 → 관찰), 구성요소, LLM·Workflow·Agent, `query()` 가 도는 루프, `max_turns`·`max_budget_usd`, 종료 `subtype`, SDK 대응표(Claude·OpenAI·LangGraph) | 1 · 4 · 14 | 발행 |
 | 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? (`langchain-langgraph-what-they-replace`) | 도구 = 이름·설명·스키마, 프롬프트 → 모델 → 파서 체인, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, BM25 RAG, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 발행 |
 | 3 | 매출 보고서 Agent가 숫자를 틀리지 않게 하려면 무엇을 코드에 맡길까요? (`sales-report-agent-tools-verify-approve`) | 계산은 Python, `@tool`·`create_sdk_mcp_server`·`mcp__서버__도구`, 내장 도구 끄기, 스트림 메시지 네 종류, `is_error` 로 회복, 자기 검증 + `resume`, `can_use_tool`·권한 판정 순서, 검증된 보고서만 실행 | 1 · 4 · 11 | 발행 |
-| 4 | 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요? | `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프 vs 위임, 대화 주인, SQLite 기억·`resume`, 훅(`PreToolUse`·`PostToolUse`)·승인 대기열·출력 검사, OpenAI `handoffs`·guardrail·`SQLiteSession` | 5 · 6 · 14 · 16 | 계획 |
+| 4 | 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요? (`support-router-handoff-memory-guardrails`) | `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프 vs 위임, 대화 주인, SQLite 기억·`resume`, 훅(`PreToolUse`·`PostToolUse`)·승인 대기열·출력 검사, OpenAI `handoffs`·guardrail·`SQLiteSession` | 5 · 6 · 14 · 16 | 발행 |
 | 5 | Agent 여섯이 보고서 하나를 나눠 쓰면 무엇이 달라질까요? | 역할 계약, 근거·지표 코드 확인, `asyncio.gather`·`return_exceptions`·fan-in, Reviewer 루브릭·재작성 상한·사람 검토, Workflow vs Supervisor(`allowed_next`), SDK 서브에이전트와 비교 | 14 | 계획 |
 | 6 | 내가 만든 Agent가 제대로 도는지 어떻게 확인할까요? | 세 예제 비교, 가짜 SDK(한 곳만 바꿔 끼우기), 기대 경로표, `run_id`·events.jsonl trace, `ResultMessage` 의 시간·턴·토큰·비용, 점검 질문 일곱 개 | 15 | 계획 |
 

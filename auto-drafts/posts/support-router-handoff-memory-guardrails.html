@@ -1,0 +1,468 @@
+---
+title: 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요?
+slug: support-router-handoff-memory-guardrails
+excerpt: 꽃 배달 고객센터 상담봇을 담당 Agent 넷으로 나눠 만듭니다. 구조화 출력으로 문의를 분류하는 라우팅과 Agent가 직접 넘기는 핸드오프를 비교합니다. "그거 환불돼요?"를 알아듣는 기억과 개인정보를 모델 밖에서 가리는 훅까지 실제로 돌려 봅니다. 훅이 실패하면 원본이 그대로 넘어간다는 것도 확인했습니다.
+tags: [AI Agent, Claude Agent SDK, Multi-Agent, Guardrails, Python]
+category: ai
+series: agent-sdk-handson
+series_order: 4
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/support-router-handoff-memory-guardrails-mx2vr1vs.jpg
+---
+<!-- page -->
+<!-- Agent SDK로 직접 만들어 보기 4편 — 계획 docs/series/agent-sdk-handson.md, 절차 /basics -->
+<style>
+/* AI Agent, 기초부터 하나씩(agent-basics) 공통 스타일 — npm run basics -- restyle 이 각 원고의 첫 <style> 에 구워 넣는다.
+   고치면 restyle 로 시리즈 전체를 다시 굽는다. 규약: docs/series/agent-basics.md "형식" · .claude/commands/basics.md */
+/* ── 틀: 모든 블록이 같은 왼쪽 선·같은 폭. 시선은 위에서 아래로만 간다 ── */
+.post-page .rw { max-width: 680px; margin: 0 auto; padding: clamp(40px, 7vw, 88px) 20px 120px; font-family: var(--font-sans); font-size: clamp(17px, 1.6vw, 18px); line-height: 1.85; color: var(--fg-normal); word-break: keep-all; }
+.post-page .rw *, .post-page .rw *::before, .post-page .rw *::after { box-sizing: border-box; }
+.post-page .rw p { margin: 0 0 1.5em; }
+.post-page .rw strong { color: var(--fg-strong); font-weight: 700; }
+.post-page .rw h1 { margin: 0 0 28px; font-family: var(--font-display); font-size: clamp(30px, 5.2vw, 44px); font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--fg-strong); }
+.post-page .rw .rw-lead { font-size: clamp(18px, 2vw, 20px); line-height: 1.8; margin-bottom: 0; }
+
+/* ── 섹션: 작은 질문 → 큰 답 한 줄 ── */
+.post-page .rw section { margin-top: clamp(104px, 13vw, 144px); }
+.post-page .rw h2 { margin: 0 0 16px; font-family: var(--font-sans); font-size: clamp(18px, 2vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: 0; color: var(--fg-neutral); }
+.post-page .rw .rw-ans { margin: 0 0 40px; font-family: var(--font-display); font-size: clamp(25px, 3.9vw, 33px); font-weight: 700; line-height: 1.38; letter-spacing: -0.02em; color: var(--fg-strong); }
+
+/* ── 그림: 세로 줄(나 · Agent · LLM)마다 한 사람. 글은 보낸 줄에서 받는 줄로 간다 ── */
+.post-page .rw figure { margin: 8px 0 48px; }
+.post-page .rw figcaption { margin-top: 18px; font-size: 14.5px; line-height: 1.7; color: var(--fg-neutral); }
+.post-page .sq { --life: color-mix(in srgb, var(--fg-alternative) 45%, transparent); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 30px;
+  background: linear-gradient(var(--life), var(--life)) calc(100% / 6) 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 50% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) calc(500% / 6) 0 / 1.5px 100% no-repeat; }
+.post-page .sq.agent { position: relative; isolation: isolate; padding-top: 30px; }
+.post-page .sq.agent::before { content: ""; position: absolute; z-index: -1; inset: 0 -6px -10px calc(100% / 3 - 6px); border-radius: 18px; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sq.agent::after { content: "Agent"; position: absolute; top: 4px; left: calc(100% / 3 + 6px); font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg-primary-strong); }
+.post-page .sq.agent .rw-actor { background: transparent; }
+.post-page .sq.two { grid-template-columns: repeat(2, minmax(0, 1fr)); background: linear-gradient(var(--life), var(--life)) 25% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 75% 0 / 1.5px 100% no-repeat; }
+.post-page .rw-actor { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 18px; background: var(--bg-base); text-align: center; font-size: 14px; line-height: 1.4; color: var(--fg-strong); }
+.post-page .rw-actor svg { width: 44px; height: 44px; padding: 9px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw-actor b { font-weight: 700; }
+.post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
+.post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
+.post-page .sq-m.c12 { grid-column: 1 / 3; }
+.post-page .sq-m.c23 { grid-column: 2 / 4; }
+.post-page .rw-msg { max-width: 100%; padding: 10px 14px 11px; border: 1px solid var(--line-normal); border-radius: 10px; background: var(--bg-base); color: var(--fg-strong); font-size: 13.5px; line-height: 1.5; }
+.post-page .rw-msg i { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw-msg small { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line-normal); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw-msg.ask { border-color: var(--fg-primary-strong); }
+.post-page .rw-msg.ask i { color: var(--fg-primary-strong); }
+.post-page .rw-msg.ans { border: 1.5px solid var(--fg-strong); }
+.post-page .rw-msg.ans i { color: var(--fg-strong); }
+.post-page .sq-arr { position: relative; align-self: stretch; margin: 0 25%; height: 0; border-top: 1.5px solid var(--fg-neutral); }
+.post-page .sq-arr::after { content: ""; position: absolute; top: -5.5px; border: 4.75px solid transparent; }
+.post-page .sq-m.r .sq-arr::after { right: -1px; border-right-width: 0; border-left-color: var(--fg-neutral); }
+.post-page .sq-m.l .sq-arr::after { left: -1px; border-left-width: 0; border-right-color: var(--fg-neutral); }
+/* Agent 줄 위에서 일어나는 일(도구 실행) */
+.post-page .sq-act { grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 999px; background: var(--bg-primary-tint); font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--fg-strong); }
+.post-page .sq-act svg { flex: none; width: 15px; height: 15px; color: var(--fg-primary-strong); }
+.post-page .sq-act.off { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .sq-act.off svg { color: var(--fg-alternative); }
+/* 한 바퀴 묶음 — 세로 줄을 그대로 물려받는다 */
+.post-page .sq-round { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: subgrid; row-gap: 30px; padding: 36px 0 22px; }
+.post-page .sq-round::before { content: ""; position: absolute; inset: 0 calc(100% / 6 - 26px) 0 calc(100% / 3 - 4px); border: 1.5px dashed var(--line-normal); border-radius: 14px; pointer-events: none; }
+.post-page .sq-round::after { content: attr(data-label); position: absolute; top: -10px; left: calc(100% / 3 + 8px); padding: 0 7px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+
+.post-page .rw blockquote { margin: 0 0 1.5em; padding: 0; border: 0; font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 22px); font-weight: 600; line-height: 1.6; color: var(--fg-strong); }
+.post-page .rw blockquote cite { display: block; margin-top: 8px; font-family: var(--font-sans); font-size: 14px; font-style: normal; font-weight: 400; color: var(--fg-neutral); }
+.post-page .rw .rw-refs { margin: 0; padding-left: 1.2em; font-size: 15.5px; line-height: 1.8; }
+.post-page .rw .rw-refs li { margin: 0 0 6px; }
+/* 다음 토큰 후보 막대 */
+/* 막대 그림 — 이름·막대·값 세 칸을 그림 전체가 함께 맞춰, 이름과 값은 한 줄로(어설픈 줄바꿈 방지, 2026-11-26) */
+.post-page .pb { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px 14px; max-width: 560px; line-height: 1.4; }
+.post-page .pb-in { grid-column: 1 / -1; margin: 0 0 6px; font-size: 15px; color: var(--fg-strong); }
+.post-page .pb-in b { padding: 1px 8px; border: 1.5px dashed var(--fg-primary-strong); border-radius: 6px; color: var(--fg-primary-strong); }
+.post-page .pb-r { display: contents; font-size: 14.5px; }
+.post-page .pb-r span, .post-page .pb-r em { white-space: nowrap; font-size: 14.5px; }
+.post-page .pb-r span:first-child { font-weight: 600; color: var(--fg-strong); }
+.post-page .pb-r i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-normal); }
+.post-page .pb-r.on i { background: var(--fg-primary-strong); }
+.post-page .pb-r em { font-style: normal; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--fg-neutral); text-align: right; }
+/* 도구 목록 카드 */
+.post-page .tl { display: grid; gap: 14px; }
+.post-page .tl-c { position: relative; padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; background: var(--bg-base); font-size: 14.5px; line-height: 1.65; }
+.post-page .tl-c.on { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .tl-c.on::after { content: "LLM이 고른 도구"; position: absolute; top: -11px; right: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-primary-strong); }
+.post-page .tl-c dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.post-page .tl-c dt { font-size: 12.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .tl-c dd { margin: 0; color: var(--fg-strong); }
+/* 응답 두 가지 */
+.post-page .rs { display: grid; gap: 14px; }
+.post-page .rs-c { padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.post-page .rs-c.ask { border-color: var(--fg-primary-strong); }
+.post-page .rs-c > b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--fg-neutral); }
+.post-page .rs-c.ask > b { color: var(--fg-primary-strong); }
+.post-page .rs-c .rs-j { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.75; color: var(--fg-strong); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.post-page .rs-c .rs-hl { padding: 1px 3px; border-radius: 4px; background: var(--bg-primary-tint); color: inherit; font-weight: 700; }
+.post-page .rw .after { margin-top: 40px; }
+.post-page .rw table { width: 100%; margin: 8px 0 40px; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+.post-page .rw th, .post-page .rw td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line-normal); text-align: left; vertical-align: top; }
+.post-page .rw th { font-size: 13px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw td:first-child { color: var(--fg-strong); }
+.post-page .rw td code { overflow-wrap: anywhere; }
+.post-page .rw-msg.err { border-color: #d4553f; }
+.post-page .rw-msg.err i { color: #d4553f; }
+.post-page .rw-msg u { text-decoration: none; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-neutral); }
+/* 코드 ↔ 설명 색 짝 — 예시 코드의 키와 아래 설명의 같은 낱말을 같은 색으로(POSTING 2-1, 색표는 docs/series/agent-basics.md) */
+.post-page .rw { --ck-blue: #2f6fdb; --ck-green: #12805c; --ck-violet: #7a4fd6; --ck-orange: #c0641b; --ck-pink: #b03a6f; --ck-cyan: #0e7490; --ck-brown: #946200; --ck-red: #c62828; --ck-olive: #637000; }
+[data-theme="dark"] .post-page .rw { --ck-blue: #7aa7ff; --ck-green: #4fd1a1; --ck-violet: #b79bff; --ck-orange: #f0a35e; --ck-pink: #f08bbb; --ck-cyan: #5fd0e6; --ck-brown: #e2b65c; --ck-red: #ff8a80; --ck-olive: #c3d36a; }
+.post-page .ck-blue, .post-page .ck-user { --ck: var(--ck-blue); } .post-page .ck-green, .post-page .ck-asst { --ck: var(--ck-green); }
+.post-page .ck-violet, .post-page .ck-sys { --ck: var(--ck-violet); } .post-page .ck-orange, .post-page .ck-max { --ck: var(--ck-orange); }
+.post-page .ck-pink, .post-page .ck-msg { --ck: var(--ck-pink); } .post-page .ck-cyan { --ck: var(--ck-cyan); } .post-page .ck-brown { --ck: var(--ck-brown); }
+.post-page .ck-red { --ck: var(--ck-red); } .post-page .ck-olive { --ck: var(--ck-olive); }
+.post-page .rs-j .ck { color: var(--ck); font-weight: 700; }
+.post-page .rw code.ck { padding: 0.12em 0.42em; border-radius: 5px; background: color-mix(in srgb, var(--ck) 12%, transparent); color: var(--ck); font-family: var(--font-mono); font-size: 0.86em; font-weight: 600; }
+.post-page .rw .ck-t { color: var(--ck) !important; font-weight: 700; }
+.post-page .rw mark code { background: none; padding: 0; }
+/* 요청 칸 안의 메시지 줄 */
+.post-page .rw-msg .mr { display: block; margin-top: 4px; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 12.5px; }
+.post-page .rw-msg .mr b { margin-right: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .rw-msg .mr.new { border: 1.5px solid var(--fg-strong); }
+/* 메시지 목록 — 호출마다 실려 가는 칸 */
+.post-page .ml { display: grid; gap: 22px; }
+.post-page .ml-call { position: relative; padding: 26px 14px 14px; border: 1.5px dashed var(--line-normal); border-radius: 14px; }
+.post-page .ml-call::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .ml-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid var(--line-normal); border-radius: 9px; background: var(--bg-base); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-row + .ml-row { margin-top: 6px; }
+.post-page .ml-row > span { min-width: 0; }
+.post-page .ml-row b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .ml-row.new { border: 1.5px solid var(--fg-strong); }
+.post-page .ml-row.miss { border-style: dashed; color: var(--fg-alternative); }
+.post-page .ml-out { margin-top: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg-primary-tint); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-out.err { background: color-mix(in srgb, #d4553f 14%, transparent); }
+.post-page .ml-out i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--fg-neutral); margin-right: 8px; }
+/* 이름표 단 카드(좋은 예·나쁜 예 등) */
+.post-page .cx { display: grid; gap: 22px; }
+.post-page .cx-c { position: relative; padding: 22px 16px 14px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14.5px; line-height: 1.7; color: var(--fg-strong); }
+.post-page .cx-c::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .cx-c.good { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .cx-c.good::before { color: var(--fg-primary-strong); }
+.post-page .cx-c.bad { border: 1.5px dashed #d4553f; }
+.post-page .cx-c.bad::before { color: #d4553f; }
+.post-page .cx-c p { margin: 0 0 6px; }
+.post-page .cx-c small { display: block; margin-top: 8px; font-size: 13px; color: var(--fg-neutral); }
+/* 가로 블록 띠(프롬프트 앞부분·캐시) */
+.post-page .bk { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 14px 12px; line-height: 1.4; }
+.post-page .bk-row { display: contents; font-size: 13px; }
+.post-page .bk-row > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .bk-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.post-page .bk-bar i { display: grid; place-items: center; flex: var(--f) 1 0; min-width: 0; padding: 0 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--fg-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg-subtle); border-right: 2px solid var(--bg-base); }
+.post-page .bk-bar i.c { background: var(--bg-primary-tint); }
+.post-page .bk-bar i.free { background: none; border: 1.5px dashed var(--line-normal); color: var(--fg-alternative); }
+.post-page .bk-bar i.n { background: color-mix(in srgb, #ffcc00 30%, transparent); }
+.post-page .bk-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .bk-key b { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+/* 스트리밍 조각 */
+.post-page .st { display: grid; gap: 10px; }
+.post-page .st-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.post-page .st-row > span { font-family: var(--font-mono); color: var(--fg-neutral); }
+.post-page .st-row div { display: flex; flex-wrap: wrap; gap: 4px; }
+.post-page .st-row u { text-decoration: none; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .st-row u.on { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그래프 그림 */
+.post-page .gr { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; }
+.post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
+.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: var(--bg-primary-tint); }
+.post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
+.post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
+.post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
+.post-page .gr .gr-e.dash { stroke-dasharray: 5 4; stroke: var(--fg-primary-strong); }
+.post-page .gr .gr-head { fill: var(--fg-neutral); }
+.post-page .gr .gr-t { font-family: var(--font-sans); font-size: 14px; fill: var(--fg-strong); text-anchor: middle; }
+.post-page .gr .gr-t.b { font-weight: 700; font-size: 15px; }
+.post-page .gr .gr-t.s { font-size: 12.5px; fill: var(--fg-neutral); }
+.post-page .gr .gr-t.l { text-anchor: start; }
+/* 노선도 — 순서가 정해진 흐름을 상자 대신 굵은 선과 역으로(POSTING 5-9, 2026-11-30 "상자 흐름도는 AI 슬롭"). LLM 역만 초록, 조건부 갈래는 회색 점선 */
+.post-page .gr .ln { fill: none; stroke: var(--fg-strong); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.post-page .gr .ln.opt { stroke: var(--fg-alternative); stroke-width: 3; stroke-dasharray: 7 6; }
+.post-page .gr .stn { fill: var(--bg-base); stroke: var(--fg-strong); stroke-width: 3; }
+.post-page .gr .stn.on { fill: var(--bg-primary-tint); stroke: var(--fg-primary-strong); stroke-width: 3.5; }
+.post-page .gr .gr-ic { color: var(--fg-neutral); }
+.post-page .gr .gr-ic.on { color: var(--fg-primary-strong); }
+.post-page .gr .gr-t.pen { fill: #d4553f; font-weight: 600; }
+/* 처리 기록 — 같은 입력을 여러 번 처리한 순서를 줄로 세운다(작은 그림 여러 장 + 로그가 곧 그림) */
+.post-page .lg { display: grid; gap: 34px; }
+.post-page .lg-set > b { display: block; margin-bottom: 12px; font-size: 14.5px; font-weight: 700; color: var(--fg-strong); }
+.post-page .lg-set > b small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--fg-neutral); }
+.post-page .lg-row { display: flex; align-items: center; margin: 10px 0; }
+.post-page .lg-n { flex: none; width: 44px; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .lg-s { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 7px; border: 1px solid var(--line-normal); border-radius: 999px; background: var(--bg-base); font-size: 13px; line-height: 1.4; color: var(--fg-strong); white-space: nowrap; }
+.post-page .lg-s svg { width: 15px; height: 15px; color: var(--fg-neutral); }
+.post-page .lg-s.skip { border: 1.5px dashed #d4553f; background: none; color: #d4553f; }
+.post-page .lg-s.skip svg { color: #d4553f; }
+.post-page .lg-row i { flex: none; width: 10px; border-top: 1.5px solid var(--line-normal); }
+.post-page .lg-pen { margin: 8px 0 0 44px; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: #d4553f; }
+/* 원문에 펜 메모 — 실물(영수증 등) 위에 빨간 밑줄·동그라미, 옆에 메모(POSTING 5-9 펜 메모 규칙) */
+.post-page .rc { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px 30px; align-items: center; }
+.post-page .rc-paper { padding: 18px 18px 20px; background: #fffdf4 linear-gradient(100deg, transparent 47%, rgb(0 0 0 / 0.04) 50%, transparent 53%); color: #2a2a2a; font-family: var(--font-mono); font-size: 13px; line-height: 1.8; transform: rotate(-1.5deg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 8px 20px rgb(0 0 0 / 0.07); }
+.post-page .rc-paper b { display: block; margin-bottom: 4px; text-align: center; font-size: 14px; }
+.post-page .rc-paper hr { margin: 8px 0; border: 0; border-top: 1px dashed #b5b5b5; }
+.post-page .rc-paper p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.post-page .rc-paper u { text-decoration: underline 2px #d4553f; text-underline-offset: 4px; }
+.post-page .rc-paper em { font-style: normal; font-weight: 700; padding: 0 6px; border: 2px solid #d4553f; border-radius: 50%; }
+.post-page .rc-notes { display: grid; gap: 20px; }
+.post-page .rc-note { font-size: 15.5px; font-weight: 600; line-height: 1.6; color: #d4553f; }
+.post-page .rc-note span { display: block; font-size: 14px; font-weight: 500; color: var(--fg-neutral); }
+@media (max-width: 560px) {
+  .post-page .rc { grid-template-columns: minmax(0, 1fr); }
+  .post-page .rc-paper { max-width: 270px; }
+}
+@media (max-width: 480px) {
+  .post-page .gr .gr-t { font-size: 20px; } .post-page .gr .gr-t.b { font-size: 21px; } .post-page .gr .gr-t.s { font-size: 17px; }
+  .post-page .rw table { font-size: 13.5px; }
+  .post-page .rw th, .post-page .rw td { padding-right: 8px; }
+  .post-page .ml-row { grid-template-columns: 1fr; gap: 2px; }
+  .post-page .bk { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .post-page .bk-row > .bk-bar { margin-bottom: 10px; }
+  .post-page .pb { gap: 10px 10px; }
+  .post-page .pb-r span, .post-page .pb-r em { font-size: 13px; }
+  .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
+  .post-page .sq, .post-page .sq-round { row-gap: 22px; }
+  .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
+}
+</style>
+<svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></g></symbol>
+<symbol id="i-route" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h8.5a1 1 0 010 7h-11a1 1 0 000 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" /></g></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></g></symbol>
+<symbol id="i-user-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15H6a4 4 0 0 0-4 4v2" /> <path d="m14.305 16.53.923-.382" /> <path d="m15.228 13.852-.923-.383" /> <path d="m16.852 12.228-.383-.923" /> <path d="m16.852 17.772-.383.924" /> <path d="m19.148 12.228.383-.923" /> <path d="m19.53 18.696-.382-.924" /> <path d="m20.772 13.852.924-.383" /> <path d="m20.772 16.148.924.383" /> <circle cx="18" cy="15" r="3" /> <circle cx="9" cy="7" r="4" /></g></symbol>
+</defs></svg>
+
+<div class="rw">
+  <h1>고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요?</h1>
+  <p class="rw-lead">꽃 배달 가게의 상담 창에 고객이 이렇게 씁니다. "지난주에 주문한 꽃이 아직 안 왔어요. 주문번호 F102입니다." 잠시 뒤 한 줄이 더 옵니다. "그럼 그거 환불돼요?" 배달 담당이 받은 대화를 환불 담당이 이어받아야 합니다. "그거"가 F102라는 것도 알아야 합니다. 고객의 전화번호와 주소는 LLM에게 보이지 않아야 합니다. 담당을 바꾸는 결정은 누가 해야 할까요? 지켜야 할 규칙은 어디에 둬야 할까요?</p>
+
+  <section>
+    <h2>Agent 하나가 모든 문의를 받으면 안 되나요?</h2>
+    <p class="rw-ans">담당을 나누면 Agent마다 지시와 도구를 줄일 수 있습니다. 도구 목록이 곧 권한이 됩니다.</p>
+    <figure data-figure data-thumb>
+      <div class="cx">
+        <div class="cx-c" data-label="접수 (triage)">
+          <p>직접 답하지 않고 알맞은 담당에게 넘깁니다. 무엇을 원하는지 모르면 한 문장으로 되묻습니다.</p>
+          <small>도구: 없음 · 넘길 곳: 배달, 환불, FAQ, 상담원</small>
+        </div>
+        <div class="cx-c" data-label="배달 (delivery)">
+          <p>주문을 조회해 배달 상태를 알려 줍니다. 환불 도구가 없으니 환불은 할 수 없습니다.</p>
+          <small>도구: 주문 조회 · 넘길 곳: 환불, 상담원</small>
+        </div>
+        <div class="cx-c good" data-label="환불 (refund)">
+          <p>환불 가능 여부와 금액은 코드가 계산한 값만 씁니다. 환불 요청은 승인 관문을 지납니다.</p>
+          <small>도구: 주문 조회, 환불 판단, 환불 요청 · 넘길 곳: 상담원</small>
+        </div>
+        <div class="cx-c" data-label="FAQ">
+          <p>자주 묻는 질문을 검색해 그 답만 전합니다.</p>
+          <small>도구: FAQ 검색 · 넘길 곳: 상담원</small>
+        </div>
+      </div>
+      <figcaption>강의의 쇼핑몰 문의 라우터를 꽃 배달 가게로 바꿨습니다. 담당 넷과 사람 상담원 대기열이 있습니다.</figcaption>
+    </figure>
+    <p>모든 일을 한 Agent에게 맡기면 시스템 프롬프트가 길어지고 쓸 수 있는 도구도 많아집니다. LLM이 엉뚱한 도구를 고를 가능성도 함께 커집니다. 담당을 나누면 Agent마다 자기 일에 필요한 지시와 도구만 줍니다. <strong class="hl">배달 담당에게 환불 도구가 없으면 프롬프트를 어겨도 환불은 일어나지 않습니다.</strong></p>
+    <p>틀리면 안 되는 판단은 먼저 코드로 고정합니다. 환불 규정을 함수로 옮기고 LLM은 그 결과를 설명만 합니다. 기준일을 고정해 두면 누가 언제 돌려도 같은 결과가 나옵니다.</p>
+    <table>
+      <thead><tr><th>규정</th><th>코드가 내는 결과</th></tr></thead>
+      <tbody>
+        <tr><td>받은 지 7일이 지났다</td><td>환불 불가</td></tr>
+        <tr><td>모바일 꽃 상품권(디지털 상품)이다</td><td>사용 전이면 가능, 사용 후 불가</td></tr>
+        <tr><td>금액이 10만 원을 넘는다</td><td>가능하지만 사람 승인 필요</td></tr>
+        <tr><td>상태·금액·수령일 중 빈 칸이 있다</td><td>자동 판단하지 않고 담당자 확인</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>문의 종류는 어떻게 가르나요?</h2>
+    <p class="rw-ans">LLM에게 정해진 JSON 형식으로 분류하게 합니다. 형식이 맞아도 뜻이 맞는지는 코드가 다시 봅니다.</p>
+    <figure data-figure>
+      <div class="rs">
+        <div class="rs-c ask"><b>output_format 에 준 스키마 (줄임)</b><div class="rs-j">{"type": "object",
+ "properties": {
+   "intent": {"type": "string", <span class="ck ck-green">"enum"</span>: ["delivery", "refund", "faq", "other"]},
+   "confidence": {"type": "number"},
+   "order_id": {"type": ["string", "null"]},
+   "reason": {"type": "string"}},
+ <span class="ck ck-orange">"required"</span>: ["intent", "confidence", "order_id", "reason"]}</div></div>
+        <div class="rs-c"><b>ResultMessage.structured_output (실제 출력, haiku)</b><div class="rs-j">{"intent": "delivery", "confidence": 0.95, "order_id": "F102",
+ "reason": "지난주에 주문한 꽃이 아직 도착하지 않았다고 문의하고 있으며 …"}</div></div>
+      </div>
+      <figcaption>결과는 파이썬 딕셔너리로 옵니다. 이 실행은 <code>subtype</code> success, 턴 2였습니다.</figcaption>
+    </figure>
+    <p><code>output_format</code>에 JSON Schema를 주면 SDK가 그 모양에 맞는 답을 <code>ResultMessage.structured_output</code>에 담아 줍니다. 분류할 값을 <code class="ck ck-green">enum</code>으로 묶어 두면 LLM이 "배송"이나 "delivery_issue" 같은 다른 이름을 지어낼 수 없습니다. <mark>구조화 출력은 SDK 안에서 도구 호출 한 번으로 처리되어 턴을 하나 더 씁니다.</mark> 반복 상한을 1로 주면 <code>error_max_turns</code>로 끝나니 3쯤 둡니다.</p>
+    <p>모양이 맞아도 뜻은 틀릴 수 있습니다. 고객이 쓰지 않은 주문번호(F999)가 <code>order_id</code>에 들어 있으면 LLM이 지어낸 값이니 코드가 지웁니다. 확신이 낮거나 <code>other</code>면 사람 상담원에게 보냅니다. 환불 문의인데 주문번호가 없으면 LLM을 더 부르지 않고 바로 되묻습니다.</p>
+  </section>
+
+  <section>
+    <h2>라우팅과 핸드오프는 무엇이 다른가요?</h2>
+    <p class="rw-ans">라우팅은 코드가 매번 담당을 정합니다. 핸드오프는 Agent가 대화 중에 직접 넘깁니다. 넘겨받은 Agent가 대화의 주인이 됩니다.</p>
+    <figure data-figure>
+      <div class="sq agent">
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>고객</b></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>프로그램</b><small>대화 주인을 기록</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>담당 Agent</b></div>
+        <div class="sq-m c12 r"><span class="rw-msg">꽃이 아직 안 왔어요. F102입니다.</span><span class="sq-arr"></span></div>
+        <div class="sq-round" data-label="첫 턴 · 주인: 접수">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i>접수 → 도구</i>transfer_to_delivery(reason="F102 배달 지연 문의")</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-route"/></svg>배달 Agent를 새로 띄우고 인수인계 메모 전달</span>
+          <div class="sq-m c23 l"><span class="rw-msg ans"><i>배달</i>F102는 배달 중입니다.</span><span class="sq-arr"></span></div>
+        </div>
+        <div class="sq-m c12 r"><span class="rw-msg">그럼 그거 환불돼요?</span><span class="sq-arr"></span></div>
+        <div class="sq-round" data-label="둘째 턴 · 주인: 배달">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i>배달 → 도구</i>transfer_to_refund(reason="환불 가능 여부 문의")</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-route"/></svg>환불 Agent로 주인 변경</span>
+        </div>
+      </div>
+      <figcaption>둘째 턴은 지난 턴의 주인인 배달 Agent가 먼저 받습니다. 넘기기는 도구 호출 한 번입니다.</figcaption>
+    </figure>
+    <p><strong>라우팅</strong>(Routing)은 분류기가 문의마다 한 번 분류하고 코드가 그 결과로 담당을 고르는 방식입니다. 흐름이 예측되고 시험하기 쉽습니다. <strong>핸드오프</strong>(Handoff)는 담당 Agent에게 <code>transfer_to_refund</code> 같은 넘기기 도구를 주는 방식입니다. Agent가 이 도구를 부르면 프로그램이 다음 Agent를 새 <code>query()</code>로 띄우고 넘긴 이유를 인수인계 메모로 전합니다.</p>
+    <p>핸드오프의 핵심은 프로그램이 기록하는 "대화 주인" 칸 하나입니다. 다음 턴은 그 주인이 먼저 받습니다. 두 Agent가 서로 넘기기만 반복하지 않도록 <mark>한 턴에 넘기기는 최대 3번</mark>으로 묶습니다. 상담원에게 넘기면 대기열에 올리고 끝냅니다. 넘긴 Agent가 혼자 답까지 길게 쓰기도 하는데, 그 글은 고객에게 보여 주지 않고 넘겨받은 Agent의 답만 씁니다.</p>
+    <table>
+      <thead><tr><th>방식</th><th>누가 정하나</th><th>결과는 어디로</th><th>SDK에서</th></tr></thead>
+      <tbody>
+        <tr><td>라우팅</td><td>코드 (분류 결과)</td><td>고른 담당이 고객에게</td><td>분류기 + if 문</td></tr>
+        <tr><td>핸드오프</td><td>Agent (넘기기 도구)</td><td>넘겨받은 담당이 고객에게, 주인이 바뀜</td><td>Claude: 직접 구현 · OpenAI: <code>handoffs=[…]</code></td></tr>
+        <tr><td>위임</td><td>Agent (하위 Agent 호출)</td><td>상위 Agent에게 돌아옴, 주인 그대로</td><td>Claude: <code>agents={…}</code> · OpenAI: <code>as_tool()</code></td></tr>
+      </tbody>
+    </table>
+    <p>Claude Agent SDK의 서브에이전트(<code>agents=</code>)는 핸드오프가 아니라 위임입니다. 하위 Agent의 결과가 상위 Agent에게 돌아오고 대화 주인은 그대로입니다. OpenAI Agents SDK는 핸드오프를 기본으로 제공합니다. 안에서 <code>transfer_to_에이전트이름</code> 도구로 LLM에게 보입니다. 우리가 직접 짠 구조와 같습니다.</p>
+  </section>
+
+  <section>
+    <h2>"그거 환불돼요?"의 그거를 어떻게 알아듣나요?</h2>
+    <p class="rw-ans">프로그램이 저장해 두었다가 다음 호출에 다시 넣어 주기 때문입니다.</p>
+    <figure data-figure>
+      <div class="ml">
+        <div class="ml-call" data-label="기억 있음 · 환불 Agent가 받는 프롬프트">
+          <div class="ml-row new"><b>기억된 사실</b>order_id = F102</div>
+          <div class="ml-row new"><b>인수인계</b>배달 → 환불: 환불 가능 여부 문의</div>
+          <div class="ml-row"><b class="ck-t ck-blue">user</b>그럼 그거 환불돼요?</div>
+          <div class="ml-out"><i>응답</i>F102 환불 가능 여부를 확인해 보겠습니다.</div>
+        </div>
+        <div class="ml-call" data-label="기억 없음">
+          <div class="ml-row miss"><b>기억된 사실</b>(없음)</div>
+          <div class="ml-row"><b class="ck-t ck-blue">user</b>그럼 그거 환불돼요?</div>
+          <div class="ml-out err"><i>응답</i>어떤 주문인지 주문번호를 알려 주세요.</div>
+        </div>
+      </div>
+      <figcaption>같은 질문이라도 프로그램이 넣어 준 사실이 있으면 이어서 답합니다. 없으면 처음부터 되묻습니다.</figcaption>
+    </figure>
+    <p>LLM은 지난 대화를 기억하지 못합니다. <code>query()</code>를 부를 때마다 새로 시작합니다. 그래서 대화별로 두 가지를 SQLite에 저장합니다. 하나는 대화 기록, 다른 하나는 주문번호·환불 접수 번호 같은 <strong>사실</strong>입니다. 사실은 LLM에게 뽑게 하지 않고 코드가 정규식과 도구 결과에서 직접 꺼냅니다.</p>
+    <p>같은 Agent가 다음 턴도 맡으면 <code class="ck ck-blue">resume</code>에 그 Agent의 지난 <code class="ck ck-blue">session_id</code>를 넣어 이어 갑니다. 담당이 바뀌면 새 Agent에게 저장한 사실과 최근 대화를 인수인계로 넣습니다. <mark>resume한 세션에 지난 대화를 또 넣으면 같은 말이 두 번 들어갑니다.</mark> resume할 때는 사실만 넣습니다. SDK 세션은 작업 폴더(<code>cwd</code>)별로 저장되니 폴더도 고정합니다.</p>
+    <p>저장은 가린 값으로 합니다. 기억이 남는 만큼 위험도 남기 때문입니다. OpenAI Agents SDK에서는 <code>SQLiteSession</code>이 대화 기록 저장을 맡습니다. 다만 무엇을 사실로 뽑아 둘지는 여전히 직접 정합니다.</p>
+  </section>
+
+  <section>
+    <h2>고객의 연락처는 LLM에게 어떻게 가리나요?</h2>
+    <p class="rw-ans">도구 결과가 LLM에게 가기 전에 <code>PostToolUse</code> 훅이 전화번호와 주소를 바꿔 넣습니다.</p>
+    <figure data-figure>
+      <div class="rs">
+        <div class="rs-c ask"><b>주문 조회 도구가 돌려준 원본</b><div class="rs-j">{"order_id": "F102", "item": "장미 꽃다발",
+ "phone": "010-2481-0102", "address": "서울 마포구 성미산로 12길 3",
+ "status": "배달중"}</div></div>
+        <div class="rs-c"><b>LLM이 받은 관찰 (실제 출력)</b><div class="rs-j">{"order_id": "F102", "item": "장미 꽃다발",
+ "phone": "010-****-****", "address": "[주소]",
+ "status": "배달중"}</div></div>
+      </div>
+      <figcaption>훅이 돌려준 updatedToolOutput이 원래 결과를 대신합니다. LLM은 원래 연락처를 본 적이 없습니다.</figcaption>
+    </figure>
+    <p>"연락처는 말하지 마"라고 프롬프트에 적어도 LLM은 가끔 어깁니다. 지켜야 할 규칙은 모델 밖 코드에 둡니다. <strong>훅</strong>(hook)은 SDK가 정해진 순간에 불러 주는 내 함수입니다. 도구 실행 직후의 <code>PostToolUse</code> 훅에서 결과를 가린 값으로 바꿔 돌려주면 그 값이 LLM에게 갑니다. 강의는 MCP 도구 전용 필드(<code>updatedMCPToolOutput</code>)를 썼는데, 지금 SDK는 모든 도구에 쓰는 <code>updatedToolOutput</code>을 권합니다.</p>
+    <p>처음 돌렸을 때 가리기 함수에 버그가 있어 훅이 오류를 냈습니다. 그러자 <mark>원래 전화번호와 주소가 가려지지 않은 채 LLM에게 넘어갔습니다.</mark> 적어도 이 버전(0.2.189)에서는 훅이 실패해도 도구 결과가 그대로 통과했습니다. 그래서 가리기 훅은 안에서 예외를 잡아, 실패하면 원본 대신 "조회 결과를 표시할 수 없습니다" 같은 안전한 글을 돌려주게 짭니다. 로그와 저장소에도 가린 값만 남깁니다.</p>
+  </section>
+
+  <section>
+    <h2>잘못된 입력과 큰 환불은 어떻게 막나요?</h2>
+    <p class="rw-ans">실행 전 <code>PreToolUse</code> 훅이 인자를 검사합니다. 환불 요청은 승인 함수가 대기열로 보냅니다.</p>
+    <figure data-figure>
+      <div class="cx">
+        <div class="cx-c bad" data-label="거절 글에 예시를 넣었을 때 (실제)">
+          <p>고객: "주문 102번 어디쯤 왔어요?"<br>훅: "주문번호 형식이 아닙니다: 102 (예: F102)"<br>LLM: "예시 형식(F102)으로 다시 조회해 볼게요." → F102 조회</p>
+          <small>예시를 보고 남의 주문일 수도 있는 번호를 지어냈습니다</small>
+        </div>
+        <div class="cx-c good" data-label="고칠 방법을 사람에게 묻게 했을 때 (실제)">
+          <p>훅: "주문번호 형식이 아닙니다: 102. 고객에게 주문번호를 다시 물어볼 것"<br>LLM: "주문 확인 메일에 있는 주문번호를 알려 주시면 바로 확인해 드리겠습니다."</p>
+          <small>추측하지 않고 고객에게 되물었습니다</small>
+        </div>
+      </div>
+      <figcaption>같은 질문, 같은 모델(haiku)로 거절 글만 바꿔 돌린 결과입니다.</figcaption>
+    </figure>
+    <p><code>PreToolUse</code> 훅은 도구가 실행되기 전에 인자를 봅니다. 주문번호 형식이 아니면 <code>permissionDecision: "deny"</code>와 이유를 돌려주면 그 이유가 실패 관찰로 LLM에게 갑니다. 도구 오류 글에는 고칠 방법을 넣는 게 좋다고 했습니다. 하지만 <strong class="hl">고객의 정보처럼 LLM이 추측하면 안 되는 값은 "사람에게 물어보라"고 적습니다.</strong> 실제로 예시 번호를 적었더니 LLM이 그 번호로 조회해 버렸습니다.</p>
+    <p>환불 요청 도구는 허용 목록에서 빼 둡니다. 그러면 LLM이 부를 때마다 승인 함수(<code>can_use_tool</code>)가 불립니다. 이 함수는 금액이 작으면 허용합니다. 10만 원 초과나 담당자 확인 건은 승인 대기열에 올린 뒤 "승인 대기 중"이라는 거절을 돌려줍니다. LLM은 그 관찰을 보고 고객에게 승인 뒤 처리된다고 안내합니다.</p>
+    <p>마지막 방어선은 답장 검사입니다. 승인 전인데 답에 "환불 완료"가 들어 있으면 코드가 안전한 문장으로 바꿉니다. 이 검사는 "환불이 완료된 상태가 아니니"처럼 부정문도 잡을 수 있어서 문장 단위로 부정 표현을 거르며 잘못 잡아도 안전한 문장이 되게 둡니다. "상담원 연결해 주세요"처럼 사람을 찾는 말은 LLM을 부르지 않고 바로 대기열에 넣습니다. OpenAI Agents SDK라면 입력·출력 검사를 <code>input_guardrails</code>·<code>output_guardrails</code>로 붙입니다.</p>
+  </section>
+
+  <section>
+    <h2>코드로 쓰면 어떻게 되나요?</h2>
+    <p class="rw-ans">담당마다 도구와 넘길 곳을 정합니다. 넘기기 도구가 불리면 주인을 바꿔 다음 Agent를 띄웁니다.</p>
+    <div class="cd">
+<pre data-title="router.py" data-hl="4,11,32"><code class="language-python">from claude_agent_sdk import ClaudeAgentOptions, HookMatcher, ToolUseBlock, query
+
+# ① 담당마다 지시, 자기 도구, 넘길 수 있는 곳
+AGENTS = {
+    "triage":   {"tools": [], "transfers": ["delivery", "refund", "faq", "human"]},
+    "delivery": {"tools": ["lookup_order"], "transfers": ["refund", "human"]},
+    "refund":   {"tools": ["lookup_order", "check_refund", "request_refund"], "transfers": ["human"]},
+}
+
+# ② 도구 결과를 LLM 에게 보내기 전에 가린다. 실패하면 원본 대신 안전한 글
+async def mask_hook(inp, tool_use_id, ctx):
+    try:
+        out = [{**b, "text": mask_pii(b["text"])} if b.get("type") == "text" else b
+               for b in inp["tool_response"]]
+    except Exception:
+        out = [{"type": "text", "text": "조회 결과를 표시할 수 없습니다"}]
+    return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "updatedToolOutput": out}}
+
+def options_for(name, store, session):
+    a = AGENTS[name]
+    allowed = [f"mcp__support__{t}" for t in a["tools"] if t != "request_refund"]
+    allowed += [f"mcp__support__transfer_to_{t}" for t in a["transfers"]]
+    return ClaudeAgentOptions(
+        system_prompt=PROMPTS[name], mcp_servers={"support": server_for(name)},
+        allowed_tools=allowed, can_use_tool=refund_gate,      # request_refund 만 승인 함수로
+        hooks={"PostToolUse": [HookMatcher(matcher="mcp__support__.*", hooks=[mask_hook])]},
+        resume=store.sdk_session(session, name),              # 같은 담당이면 이어 간다
+        tools=[], setting_sources=[], max_turns=6, cwd=RUN_DIR)
+
+async def handle(session, text, store):
+    # ③ 지난 턴의 주인이 먼저 받는다
+    owner = store.owner(session) or "triage"
+    prompt = store.context_for(owner, session) + text         # 기억된 사실 + 인수인계
+    for _ in range(3):                                        # ④ 한 턴에 넘기기 최대 3번
+        target = None
+        async for msg in query(prompt=prompt, options=options_for(owner, store, session)):
+            for b in getattr(msg, "content", []) or []:
+                if isinstance(b, ToolUseBlock) and "transfer_to_" in b.name:
+                    target = b.name.split("transfer_to_")[1]
+            store.record(session, owner, msg)                 # 답·session_id·사실 저장
+        if target is None:
+            return store.last_answer(session)
+        if target == "human":
+            return store.enqueue_human(session)
+        prompt = store.handover(session, owner, target) + text
+        owner = target
+        store.set_owner(session, owner)
+    return store.enqueue_human(session)</code></pre>
+<ol class="pg-code-notes">
+  <li>환불 도구가 없는 담당은 환불을 할 수 없습니다. 권한을 프롬프트가 아니라 도구 목록으로 나눕니다.</li>
+  <li>강의 코드는 훅 오류를 따로 처리하지 않았습니다. 훅이 실패하면 원본이 LLM에게 넘어가니 실패해도 가린 쪽으로 닫히게 짭니다.</li>
+  <li>대화 주인은 SQLite에 저장합니다. 프로그램을 껐다 켜도 같은 대화방이면 지난 주인이 받습니다.</li>
+  <li>넘기기가 세 번을 넘으면 Agent끼리 핑퐁하는 상황이니 사람에게 넘깁니다.</li>
+</ol>
+    </div>
+    <p class="after">코드는 <code>claude-agent-sdk</code> 0.2.189 기준입니다. <code>mask_pii</code>·<code>refund_gate</code>·<code>server_for</code>·<code>store</code>는 줄였습니다. 넘기기 도구는 담당마다 <code>@tool("transfer_to_refund", "환불 담당에게 넘긴다", {"reason": str})</code>처럼 만들고 이유를 받기만 합니다. 실제로 넘기는 일은 위 <code>handle</code>이 합니다.</p>
+  </section>
+
+  <section>
+    <h2>참고 자료</h2>
+    <ul class="rw-refs">
+      <li><a href="https://project404.co.kr/materials/ai-agent-8h/agent-ex2-support">프로젝트 404, 예제 2 고객 문의 라우터 (강의 자료 4강)</a></li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks">Claude Agent SDK, Control execution with hooks</a></li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/sessions">Claude Agent SDK, Work with sessions</a></li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/subagents">Claude Agent SDK, Subagents in the SDK</a></li>
+      <li><a href="https://openai.github.io/openai-agents-python/handoffs/">OpenAI Agents SDK, Handoffs</a></li>
+      <li><a href="https://openai.github.io/openai-agents-python/guardrails/">OpenAI Agents SDK, Guardrails</a></li>
+    </ul>
+  </section>
+</div>
