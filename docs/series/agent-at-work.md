@@ -49,6 +49,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 | 6 | 파싱·청킹·Top-K·임계값·리랭킹·하이브리드를 항목별로 설명 | 하나의 깔때기(1만 → 2,400 → 20 → 3)로 묶고, OpenAI vector store 기본값(800토큰·overlap 400, 결과 기본 10개·최대 50, score_threshold, RRF 비중), Anthropic Contextual Retrieval 수치(검색 실패 49%·리랭킹 더해 67% 감소), RRF 1/(60+순위)를 더함 | OpenAI Retrieval, Anthropic Contextual Retrieval, Cormack 2009 |
 | 7 | Query Rewrite·Multi-Query, Context 구성(중복·폐기 버전·출처) | 대화 맥락이 빠진 검색으로 시작해, 옛 버전 규정이 섞이면 생기는 일, OpenAI `rewrite_query`, Claude citations(`search_result` 블록·`cited_text`)로 문장마다 근거 붙이기를 더함 | Anthropic Search results·Citations, OpenAI Retrieval |
 | 8 | 권한 Metadata(allowed_roles 등)·멀티테넌트 두 선택, CEO 보상 기밀 문서 예시 | 조직 개편안 예시로 바꾸고, 프롬프트 지시가 새는 이유, OpenAI attributes(파일 단위·16개)와 filters, 권한 변경은 꼬리표만(재임베딩 없음), 권한별 캐시 키를 더함 | OWASP LLM08:2025, OpenAI Retrieval |
+| 9 | 인덱싱 전략 표, 버전 관리 필드, Blue-Green·Alias 전환, 교체 체크리스트 | 1편 출장 규정 개정(택시비 4만 원)으로 이어 쓰고, 해시 지문 대조 그림, 새 청크를 먼저 넣고 옛 청크를 지우는 순서, OpenAI 임베딩 차원(1536·3072), Qdrant alias 의 한 번에 처리되는 전환을 근거로 붙임 | Qdrant Collections, OpenAI Embeddings |
 
 ## 편 목록
 
@@ -71,7 +72,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 | 6 | 10,000개 청크 중 왜 이 3개가 LLM에게 갔을까요? (`rag-chunk-topk-rerank-hybrid`) | 파싱·정리, 문서 종류별 청킹·overlap, Top-K·임계값, 리랭킹, 하이브리드 검색 | 7 | 발행 |
 | 7 | 사용자가 대충 물어도 맞는 문서를 찾으려면요? (`rag-query-rewrite-context-citations`) | Query Rewrite·Multi-Query, 컨텍스트 조립(중복·버전), 출처 표시 | 8 | 발행 |
 | 8 | 권한 없는 문서가 답에 섞이지 않게 하려면요? (`rag-permission-filter-tenant`) | 메타데이터 필터, 검색 단계에서 막기, 공유 인덱스 vs 테넌트 분리 | 16 | 발행 |
-| 9 | 규정이 바뀌거나 임베딩 모델을 바꾸면 무엇을 다시 해야 할까요? | 해시 변경 감지, upsert·tombstone, 버전 메타데이터, blue-green 재색인 | 7 | 계획 |
+| 9 | 규정이 바뀌거나 임베딩 모델을 바꾸면 무엇을 다시 해야 할까요? (`rag-reindex-version-model-swap`) | 해시 변경 감지, upsert·tombstone, 버전 메타데이터, blue-green 재색인 | 7 | 발행 |
 | 10 | RAG 답이 이상할 때 어디부터 봐야 할까요? | 지연 예산, 검색과 생성을 나눠 평가, 테스트 질문 세트, 모니터링 지표, 점검 순서 | 15 | 계획 |
 
 ### Part 3. 코딩 Agent의 하네스
