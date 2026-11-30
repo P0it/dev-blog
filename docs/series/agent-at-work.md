@@ -47,6 +47,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 | 4 | 컴플레인 접수·로드밸런싱과 이력서 채점 실습(툴 5~6개 연쇄, calculate_score 강제) | 고객센터 문의 접수로 바꾸고 배정 쏠림·영업일 기한(성탄절·주말)·지원서 채점을 한 편에. 배정은 트랜잭션 안에서, 점수에 쓰면 안 되는 값(이름·나이·성별)은 뽑지 않음을 더함. 코드는 Claude structured output(`messages.parse`) | Anthropic Structured outputs |
 | 5 | 정형/비정형 구분 표, 휴가 예시(잔여 연차 vs 규정) | 고객센터(주문 DB vs 설명서·환불 규정)로 바꾸고, 벡터 검색이 비슷한 주문번호를 가져오는 실패, text-to-SQL 인젝션과 자리 표시자, OpenAI 내장 file_search 를 더함 | Anthropic Contextual Retrieval(TS-999), Python sqlite3 문서, OpenAI File search |
 | 6 | 파싱·청킹·Top-K·임계값·리랭킹·하이브리드를 항목별로 설명 | 하나의 깔때기(1만 → 2,400 → 20 → 3)로 묶고, OpenAI vector store 기본값(800토큰·overlap 400, 결과 기본 10개·최대 50, score_threshold, RRF 비중), Anthropic Contextual Retrieval 수치(검색 실패 49%·리랭킹 더해 67% 감소), RRF 1/(60+순위)를 더함 | OpenAI Retrieval, Anthropic Contextual Retrieval, Cormack 2009 |
+| 7 | Query Rewrite·Multi-Query, Context 구성(중복·폐기 버전·출처) | 대화 맥락이 빠진 검색으로 시작해, 옛 버전 규정이 섞이면 생기는 일, OpenAI `rewrite_query`, Claude citations(`search_result` 블록·`cited_text`)로 문장마다 근거 붙이기를 더함 | Anthropic Search results·Citations, OpenAI Retrieval |
 
 ## 편 목록
 
@@ -67,7 +68,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 |---|---|---|---|---|
 | 5 | 이 질문은 RAG로 찾을까, DB에서 꺼낼까요? (`rag-or-sql-which-data`) | 정형·비정형·반정형, 섞인 질문, SQL 도구 + RAG | 7 · 8 | 발행 |
 | 6 | 10,000개 청크 중 왜 이 3개가 LLM에게 갔을까요? (`rag-chunk-topk-rerank-hybrid`) | 파싱·정리, 문서 종류별 청킹·overlap, Top-K·임계값, 리랭킹, 하이브리드 검색 | 7 | 발행 |
-| 7 | 사용자가 대충 물어도 맞는 문서를 찾으려면요? | Query Rewrite·Multi-Query, 컨텍스트 조립(중복·버전), 출처 표시 | 8 | 계획 |
+| 7 | 사용자가 대충 물어도 맞는 문서를 찾으려면요? (`rag-query-rewrite-context-citations`) | Query Rewrite·Multi-Query, 컨텍스트 조립(중복·버전), 출처 표시 | 8 | 발행 |
 | 8 | 권한 없는 문서가 답에 섞이지 않게 하려면요? | 메타데이터 필터, 검색 단계에서 막기, 공유 인덱스 vs 테넌트 분리 | 16 | 계획 |
 | 9 | 규정이 바뀌거나 임베딩 모델을 바꾸면 무엇을 다시 해야 할까요? | 해시 변경 감지, upsert·tombstone, 버전 메타데이터, blue-green 재색인 | 7 | 계획 |
 | 10 | RAG 답이 이상할 때 어디부터 봐야 할까요? | 지연 예산, 검색과 생성을 나눠 평가, 테스트 질문 세트, 모니터링 지표, 점검 순서 | 15 | 계획 |
