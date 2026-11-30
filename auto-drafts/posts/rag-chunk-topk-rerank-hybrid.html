@@ -1,0 +1,482 @@
+---
+title: 10,000개 청크 중 왜 이 3개가 LLM에게 갔을까요?
+slug: rag-chunk-topk-rerank-hybrid
+excerpt: RAG가 엉뚱한 근거로 답할 때 어디부터 볼지 정리했습니다. 청크 1만 개가 메타데이터 필터, 하이브리드 검색, 리랭킹을 지나 3개로 줄어드는 깔때기를 따라가며 파싱, 청크 자르는 단위와 overlap, Top-K와 임계값, RRF를 다룹니다.
+tags: [RAG, 청킹, 리랭킹, 하이브리드 검색, BM25]
+category: ai
+series: agent-at-work
+series_order: 6
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/rag-chunk-topk-rerank-hybrid-mx311ltc.jpg
+---
+<!-- page -->
+<!-- Agent를 일하게 만들기 6편 — 계획 docs/series/agent-at-work.md, 절차 /basics -->
+<style>
+/* AI Agent, 기초부터 하나씩(agent-basics) 공통 스타일 — npm run basics -- restyle 이 각 원고의 첫 <style> 에 구워 넣는다.
+   고치면 restyle 로 시리즈 전체를 다시 굽는다. 규약: docs/series/agent-basics.md "형식" · .claude/commands/basics.md */
+/* ── 틀: 모든 블록이 같은 왼쪽 선·같은 폭. 시선은 위에서 아래로만 간다 ── */
+.post-page .rw { max-width: 680px; margin: 0 auto; padding: clamp(40px, 7vw, 88px) 20px 120px; font-family: var(--font-sans); font-size: clamp(17px, 1.6vw, 18px); line-height: 1.85; color: var(--fg-normal); word-break: keep-all; }
+.post-page .rw *, .post-page .rw *::before, .post-page .rw *::after { box-sizing: border-box; }
+.post-page .rw p { margin: 0 0 1.5em; }
+.post-page .rw strong { color: var(--fg-strong); font-weight: 700; }
+.post-page .rw h1 { margin: 0 0 28px; font-family: var(--font-display); font-size: clamp(30px, 5.2vw, 44px); font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--fg-strong); }
+.post-page .rw .rw-lead { font-size: clamp(18px, 2vw, 20px); line-height: 1.8; margin-bottom: 0; }
+
+/* ── 섹션: 작은 질문 → 큰 답 한 줄 ── */
+.post-page .rw section { margin-top: clamp(104px, 13vw, 144px); }
+.post-page .rw h2 { margin: 0 0 16px; font-family: var(--font-sans); font-size: clamp(18px, 2vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: 0; color: var(--fg-neutral); }
+.post-page .rw .rw-ans { margin: 0 0 40px; font-family: var(--font-display); font-size: clamp(25px, 3.9vw, 33px); font-weight: 700; line-height: 1.38; letter-spacing: -0.02em; color: var(--fg-strong); }
+
+/* ── 그림: 세로 줄(나 · Agent · LLM)마다 한 사람. 글은 보낸 줄에서 받는 줄로 간다 ── */
+.post-page .rw figure { margin: 8px 0 48px; }
+.post-page .rw figcaption { margin-top: 18px; font-size: 14.5px; line-height: 1.7; color: var(--fg-neutral); }
+.post-page .sq { --life: color-mix(in srgb, var(--fg-alternative) 45%, transparent); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 30px;
+  background: linear-gradient(var(--life), var(--life)) calc(100% / 6) 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 50% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) calc(500% / 6) 0 / 1.5px 100% no-repeat; }
+.post-page .sq.agent { position: relative; isolation: isolate; padding-top: 30px; }
+.post-page .sq.agent::before { content: ""; position: absolute; z-index: -1; inset: 0 -6px -10px calc(100% / 3 - 6px); border-radius: 18px; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sq.agent::after { content: "Agent"; position: absolute; top: 4px; left: calc(100% / 3 + 6px); font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg-primary-strong); }
+.post-page .sq.agent .rw-actor { background: transparent; }
+.post-page .sq.two { grid-template-columns: repeat(2, minmax(0, 1fr)); background: linear-gradient(var(--life), var(--life)) 25% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 75% 0 / 1.5px 100% no-repeat; }
+.post-page .rw-actor { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 18px; background: var(--bg-base); text-align: center; font-size: 14px; line-height: 1.4; color: var(--fg-strong); }
+.post-page .rw-actor svg { width: 44px; height: 44px; padding: 9px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw-actor b { font-weight: 700; }
+.post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
+.post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
+.post-page .sq-m.c12 { grid-column: 1 / 3; }
+.post-page .sq-m.c23 { grid-column: 2 / 4; }
+.post-page .rw-msg { max-width: 100%; padding: 10px 14px 11px; border: 1px solid var(--line-normal); border-radius: 10px; background: var(--bg-base); color: var(--fg-strong); font-size: 13.5px; line-height: 1.5; }
+.post-page .rw-msg i { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw-msg small { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line-normal); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw-msg.ask { border-color: var(--fg-primary-strong); }
+.post-page .rw-msg.ask i { color: var(--fg-primary-strong); }
+.post-page .rw-msg.ans { border: 1.5px solid var(--fg-strong); }
+.post-page .rw-msg.ans i { color: var(--fg-strong); }
+.post-page .sq-arr { position: relative; align-self: stretch; margin: 0 25%; height: 0; border-top: 1.5px solid var(--fg-neutral); }
+.post-page .sq-arr::after { content: ""; position: absolute; top: -5.5px; border: 4.75px solid transparent; }
+.post-page .sq-m.r .sq-arr::after { right: -1px; border-right-width: 0; border-left-color: var(--fg-neutral); }
+.post-page .sq-m.l .sq-arr::after { left: -1px; border-left-width: 0; border-right-color: var(--fg-neutral); }
+/* Agent 줄 위에서 일어나는 일(도구 실행) */
+.post-page .sq-act { grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 999px; background: var(--bg-primary-tint); font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--fg-strong); }
+.post-page .sq-act svg { flex: none; width: 15px; height: 15px; color: var(--fg-primary-strong); }
+.post-page .sq-act.off { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .sq-act.off svg { color: var(--fg-alternative); }
+/* 한 바퀴 묶음 — 세로 줄을 그대로 물려받는다 */
+.post-page .sq-round { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: subgrid; row-gap: 30px; padding: 36px 0 22px; }
+.post-page .sq-round::before { content: ""; position: absolute; inset: 0 calc(100% / 6 - 26px) 0 calc(100% / 3 - 4px); border: 1.5px dashed var(--line-normal); border-radius: 14px; pointer-events: none; }
+.post-page .sq-round::after { content: attr(data-label); position: absolute; top: -10px; left: calc(100% / 3 + 8px); padding: 0 7px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+
+.post-page .rw blockquote { margin: 0 0 1.5em; padding: 0; border: 0; font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 22px); font-weight: 600; line-height: 1.6; color: var(--fg-strong); }
+.post-page .rw blockquote cite { display: block; margin-top: 8px; font-family: var(--font-sans); font-size: 14px; font-style: normal; font-weight: 400; color: var(--fg-neutral); }
+.post-page .rw .rw-refs { margin: 0; padding-left: 1.2em; font-size: 15.5px; line-height: 1.8; }
+.post-page .rw .rw-refs li { margin: 0 0 6px; }
+/* 다음 토큰 후보 막대 */
+/* 막대 그림 — 이름·막대·값 세 칸을 그림 전체가 함께 맞춰, 이름과 값은 한 줄로(어설픈 줄바꿈 방지, 2026-11-26) */
+.post-page .pb { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px 14px; max-width: 560px; line-height: 1.4; }
+.post-page .pb-in { grid-column: 1 / -1; margin: 0 0 6px; font-size: 15px; color: var(--fg-strong); }
+.post-page .pb-in b { padding: 1px 8px; border: 1.5px dashed var(--fg-primary-strong); border-radius: 6px; color: var(--fg-primary-strong); }
+.post-page .pb-r { display: contents; font-size: 14.5px; }
+.post-page .pb-r span, .post-page .pb-r em { white-space: nowrap; font-size: 14.5px; }
+.post-page .pb-r span:first-child { font-weight: 600; color: var(--fg-strong); }
+.post-page .pb-r i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-normal); }
+.post-page .pb-r.on i { background: var(--fg-primary-strong); }
+.post-page .pb-r em { font-style: normal; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--fg-neutral); text-align: right; }
+/* 도구 목록 카드 */
+.post-page .tl { display: grid; gap: 14px; }
+.post-page .tl-c { position: relative; padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; background: var(--bg-base); font-size: 14.5px; line-height: 1.65; }
+.post-page .tl-c.on { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .tl-c.on::after { content: "LLM이 고른 도구"; position: absolute; top: -11px; right: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-primary-strong); }
+.post-page .tl-c dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.post-page .tl-c dt { font-size: 12.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .tl-c dd { margin: 0; color: var(--fg-strong); }
+/* 응답 두 가지 */
+.post-page .rs { display: grid; gap: 14px; }
+.post-page .rs-c { padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.post-page .rs-c.ask { border-color: var(--fg-primary-strong); }
+.post-page .rs-c > b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--fg-neutral); }
+.post-page .rs-c.ask > b { color: var(--fg-primary-strong); }
+.post-page .rs-c .rs-j { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.75; color: var(--fg-strong); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.post-page .rs-c .rs-hl { padding: 1px 3px; border-radius: 4px; background: var(--bg-primary-tint); color: inherit; font-weight: 700; }
+.post-page .rw .after { margin-top: 40px; }
+.post-page .rw table { width: 100%; margin: 8px 0 40px; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+.post-page .rw th, .post-page .rw td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line-normal); text-align: left; vertical-align: top; }
+.post-page .rw th { font-size: 13px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw td:first-child { color: var(--fg-strong); }
+.post-page .rw td code { overflow-wrap: anywhere; }
+.post-page .rw-msg.err { border-color: #d4553f; }
+.post-page .rw-msg.err i { color: #d4553f; }
+.post-page .rw-msg u { text-decoration: none; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-neutral); }
+/* 코드 ↔ 설명 색 짝 — 예시 코드의 키와 아래 설명의 같은 낱말을 같은 색으로(POSTING 2-1, 색표는 docs/series/agent-basics.md) */
+.post-page .rw { --ck-blue: #2f6fdb; --ck-green: #12805c; --ck-violet: #7a4fd6; --ck-orange: #c0641b; --ck-pink: #b03a6f; --ck-cyan: #0e7490; --ck-brown: #946200; --ck-red: #c62828; --ck-olive: #637000; }
+[data-theme="dark"] .post-page .rw { --ck-blue: #7aa7ff; --ck-green: #4fd1a1; --ck-violet: #b79bff; --ck-orange: #f0a35e; --ck-pink: #f08bbb; --ck-cyan: #5fd0e6; --ck-brown: #e2b65c; --ck-red: #ff8a80; --ck-olive: #c3d36a; }
+.post-page .ck-blue, .post-page .ck-user { --ck: var(--ck-blue); } .post-page .ck-green, .post-page .ck-asst { --ck: var(--ck-green); }
+.post-page .ck-violet, .post-page .ck-sys { --ck: var(--ck-violet); } .post-page .ck-orange, .post-page .ck-max { --ck: var(--ck-orange); }
+.post-page .ck-pink, .post-page .ck-msg { --ck: var(--ck-pink); } .post-page .ck-cyan { --ck: var(--ck-cyan); } .post-page .ck-brown { --ck: var(--ck-brown); }
+.post-page .ck-red { --ck: var(--ck-red); } .post-page .ck-olive { --ck: var(--ck-olive); }
+.post-page .rs-j .ck { color: var(--ck); font-weight: 700; }
+.post-page .rw code.ck { padding: 0.12em 0.42em; border-radius: 5px; background: color-mix(in srgb, var(--ck) 12%, transparent); color: var(--ck); font-family: var(--font-mono); font-size: 0.86em; font-weight: 600; }
+.post-page .rw .ck-t { color: var(--ck) !important; font-weight: 700; }
+.post-page .rw mark code { background: none; padding: 0; }
+/* 요청 칸 안의 메시지 줄 */
+.post-page .rw-msg .mr { display: block; margin-top: 4px; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 12.5px; }
+.post-page .rw-msg .mr b { margin-right: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .rw-msg .mr.new { border: 1.5px solid var(--fg-strong); }
+/* 메시지 목록 — 호출마다 실려 가는 칸 */
+.post-page .ml { display: grid; gap: 22px; }
+.post-page .ml-call { position: relative; padding: 26px 14px 14px; border: 1.5px dashed var(--line-normal); border-radius: 14px; }
+.post-page .ml-call::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .ml-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid var(--line-normal); border-radius: 9px; background: var(--bg-base); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-row + .ml-row { margin-top: 6px; }
+.post-page .ml-row > span { min-width: 0; }
+.post-page .ml-row b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .ml-row.new { border: 1.5px solid var(--fg-strong); }
+.post-page .ml-row.miss { border-style: dashed; color: var(--fg-alternative); }
+.post-page .ml-out { margin-top: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg-primary-tint); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-out.err { background: color-mix(in srgb, #d4553f 14%, transparent); }
+.post-page .ml-out i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--fg-neutral); margin-right: 8px; }
+/* 이름표 단 카드(좋은 예·나쁜 예 등) */
+.post-page .cx { display: grid; gap: 22px; }
+.post-page .cx-c { position: relative; padding: 22px 16px 14px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14.5px; line-height: 1.7; color: var(--fg-strong); }
+.post-page .cx-c::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .cx-c.good { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .cx-c.good::before { color: var(--fg-primary-strong); }
+.post-page .cx-c.bad { border: 1.5px dashed #d4553f; }
+.post-page .cx-c.bad::before { color: #d4553f; }
+.post-page .cx-c p { margin: 0 0 6px; }
+.post-page .cx-c small { display: block; margin-top: 8px; font-size: 13px; color: var(--fg-neutral); }
+/* 가로 블록 띠(프롬프트 앞부분·캐시) */
+.post-page .bk { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 14px 12px; line-height: 1.4; }
+.post-page .bk-row { display: contents; font-size: 13px; }
+.post-page .bk-row > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .bk-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.post-page .bk-bar i { display: grid; place-items: center; flex: var(--f) 1 0; min-width: 0; padding: 0 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--fg-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg-subtle); border-right: 2px solid var(--bg-base); }
+.post-page .bk-bar i.c { background: var(--bg-primary-tint); }
+.post-page .bk-bar i.free { background: none; border: 1.5px dashed var(--line-normal); color: var(--fg-alternative); }
+.post-page .bk-bar i.n { background: color-mix(in srgb, #ffcc00 30%, transparent); }
+.post-page .bk-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .bk-key b { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+/* 스트리밍 조각 */
+.post-page .st { display: grid; gap: 10px; }
+.post-page .st-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.post-page .st-row > span { font-family: var(--font-mono); color: var(--fg-neutral); }
+.post-page .st-row div { display: flex; flex-wrap: wrap; gap: 4px; }
+.post-page .st-row u { text-decoration: none; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .st-row u.on { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그래프 그림 */
+.post-page .gr { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; }
+.post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
+.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: var(--bg-primary-tint); }
+.post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
+.post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
+.post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
+.post-page .gr .gr-e.dash { stroke-dasharray: 5 4; stroke: var(--fg-primary-strong); }
+.post-page .gr .gr-head { fill: var(--fg-neutral); }
+.post-page .gr .gr-t { font-family: var(--font-sans); font-size: 14px; fill: var(--fg-strong); text-anchor: middle; }
+.post-page .gr .gr-t.b { font-weight: 700; font-size: 15px; }
+.post-page .gr .gr-t.s { font-size: 12.5px; fill: var(--fg-neutral); }
+.post-page .gr .gr-t.l { text-anchor: start; }
+/* 노선도 — 순서가 정해진 흐름을 상자 대신 선과 역으로. 선·테두리는 회색 2~2.5px(2026-11-30 "테두리나 선은 저렇게 안 진해도 돼")(POSTING 5-9, 2026-11-30 "상자 흐름도는 AI 슬롭"). LLM 역만 초록, 조건부 갈래는 회색 점선 */
+.post-page .gr .ln { fill: none; stroke: var(--fg-neutral); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.post-page .gr .ln.opt { stroke: var(--fg-alternative); stroke-width: 2; stroke-dasharray: 6 6; }
+.post-page .gr .stn { fill: var(--bg-base); stroke: var(--fg-neutral); stroke-width: 2; }
+/* 역 바탕은 불투명해야 한다 — 반투명 초록(--bg-primary-tint)이면 뒤로 지나가는 선이 원 안에 비친다(2026-11-30 지적) */
+.post-page .gr .stn.on { fill: color-mix(in srgb, rgb(105, 197, 170) 16%, var(--bg-base)); stroke: var(--fg-primary-strong); stroke-width: 2.5; }
+.post-page .gr .gr-ic { color: var(--fg-neutral); }
+.post-page .gr .gr-ic.on { color: var(--fg-primary-strong); }
+.post-page .gr .gr-t.pen { fill: #d4553f; font-weight: 600; }
+.post-page .gr .stn.miss { stroke: #d4553f; stroke-dasharray: 4 3; }
+/* 안 간 역 — 투명도로 흐리면 안이 비쳐 지나가는 선이 원 안에 보인다(2026-11-30 지적). 채움은 그대로 두고 테두리만 옅게 */
+.post-page .gr .stn.dim { stroke: var(--line-normal); }
+.post-page .gr .nb { fill: var(--fg-strong); }
+.post-page .gr .nb-t { fill: var(--bg-base); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
+.post-page .bk-key span { display: inline-flex; align-items: center; gap: 5px; }
+.post-page .bk-key span svg { flex: none; width: 15px; height: 15px; color: var(--fg-neutral); }
+.post-page .rw p.bk-key { margin: 0 0 22px; }
+.post-page .sp-set > .gr { max-width: none; }
+/* 비교 구역 — 워크플로는 회색 테두리, Agent 는 세로 줄 그림과 같은 초록 바탕. 칸 사이는 점선 세로 구분선 */
+.post-page .sp-set.panel { padding: 18px 16px 10px; border: 1px solid var(--line-normal); border-radius: 14px; }
+.post-page .sp-set.panel.agent { border-color: transparent; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sp-set.panel.agent > b { color: var(--fg-primary-strong); }
+.post-page .gr .gr-div { stroke: var(--line-normal); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.post-page .gr .gr-t.dimt { opacity: 0.4; }
+/* 원문에 펜 메모 — 실물(영수증 등) 위에 빨간 밑줄·동그라미, 옆에 메모(POSTING 5-9 펜 메모 규칙) */
+.post-page .rc { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px 30px; align-items: center; }
+.post-page .rc-paper { padding: 18px 18px 20px; background: #fffdf4 linear-gradient(100deg, transparent 47%, rgb(0 0 0 / 0.04) 50%, transparent 53%); color: #2a2a2a; font-family: var(--font-mono); font-size: 13px; line-height: 1.8; transform: rotate(-1.5deg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 8px 20px rgb(0 0 0 / 0.07); }
+.post-page .rc-paper b { display: block; margin-bottom: 4px; text-align: center; font-size: 14px; }
+.post-page .rc-paper hr { margin: 8px 0; border: 0; border-top: 1px dashed #b5b5b5; }
+.post-page .rc-paper p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.post-page .rc-paper u { text-decoration: underline 2px #d4553f; text-underline-offset: 4px; }
+.post-page .rc-paper em { font-style: normal; font-weight: 700; padding: 0 6px; border: 2px solid #d4553f; border-radius: 50%; }
+.post-page .rc-notes { display: grid; gap: 20px; }
+.post-page .rc-note { font-size: 15.5px; font-weight: 600; line-height: 1.6; color: #d4553f; }
+.post-page .rc-note span { display: block; font-size: 14px; font-weight: 500; color: var(--fg-neutral); }
+/* 이름표 글자 뒤로 세로 줄이 지나가지 않게 글자에만 바탕을 깐다(칸 전체에 깔면 Agent 바탕 모서리가 일그러진다, 2026-11-30) */
+.post-page .sq .rw-actor b, .post-page .sq .rw-actor small { padding: 0 6px; border-radius: 4px; background: var(--bg-base); }
+.post-page .sq.agent .rw-actor:nth-child(n+2) b, .post-page .sq.agent .rw-actor:nth-child(n+2) small { background: linear-gradient(color-mix(in srgb, var(--fg-primary-strong) 7%, transparent), color-mix(in srgb, var(--fg-primary-strong) 7%, transparent)), var(--bg-base); }
+/* 글 칸 머리: 누가 → 누구 · 무엇 */
+.post-page .rw-msg i b { font-weight: 700; color: var(--fg-strong); }
+/* 도장 찍힌 영수증 — 같은 입력을 여러 번 처리한 순서를 도장 번호로 보인다(2026-11-30 처리 기록 줄이 "행과 열 같고 방향을 모르겠다"는 지적으로 바꿈) */
+.post-page .sp { display: grid; gap: 34px; }
+.post-page .sp-set > b { display: block; margin-bottom: 16px; font-size: 14.5px; font-weight: 700; color: var(--fg-strong); }
+.post-page .sp-set > b small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--fg-neutral); }
+.post-page .sp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.post-page .sp-slip { padding: 12px 8px 14px; background: #fffdf4; color: #2a2a2a; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 6px 14px rgb(0 0 0 / 0.06); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; text-align: center; transform: rotate(-1deg); }
+.post-page .sp-slip:nth-child(2) { transform: rotate(0.8deg); }
+.post-page .sp-slip:nth-child(3) { transform: rotate(-0.4deg); }
+.post-page .sp-slip > p { margin: 2px 0 10px; font-size: 16px; font-weight: 700; }
+.post-page .sp-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; padding-top: 12px; border-top: 1px dashed #b5b5b5; }
+.post-page .sp-m { --sp: #1d7a5f; position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--sp); border-radius: 50%; color: var(--sp); font-family: var(--font-sans); font-size: 10.5px; font-weight: 700; line-height: 1.15; transform: rotate(-8deg); }
+.post-page .sp-m::after { content: attr(data-n); position: absolute; top: -8px; right: -8px; width: 19px; height: 19px; border-radius: 50%; background: #2a2a2a; color: #fff; font-size: 11px; line-height: 19px; transform: rotate(8deg); }
+.post-page .sp-m.miss { --sp: #d4553f; border-style: dashed; }
+.post-page .sp-m.miss::after { content: none; }
+.post-page .sp-pen { margin: 20px 0 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: #d4553f; }
+@media (max-width: 480px) {
+  .post-page .sp-row { gap: 10px; }
+  .post-page .sp-slip { padding: 10px 6px 12px; }
+  .post-page .sp-slip > p { font-size: 14px; }
+  .post-page .sp-m { width: 40px; height: 40px; font-size: 10.5px; }
+}
+/* 가중치 칸과 프롬프트 종이 — 무엇이 바뀌나(바뀐 칸은 노랑, 덧붙인 칸은 초록) */
+.post-page .gr .cell { fill: var(--bg-subtle); stroke: var(--line-normal); stroke-width: 1; }
+.post-page .gr .cell.chg { fill: color-mix(in srgb, #ffcc00 50%, transparent); stroke: #c9a200; }
+.post-page .gr .cell.add { fill: color-mix(in srgb, var(--fg-primary-strong) 28%, transparent); stroke: var(--fg-primary-strong); }
+.post-page .gr .slip { fill: #fffdf4; stroke: #c9c4b4; }
+.post-page .gr .slip-l { fill: #d6d1c2; }
+.post-page .gr .slip-l.chg { fill: #f2c200; }
+.post-page .gr .ans-chip { fill: var(--bg-base); stroke: #d4553f; stroke-width: 2; }
+/* 이정표 — 상황마다 갈 길(실물 은유) */
+.post-page .gr .pole { fill: var(--fg-strong); }
+.post-page .gr .sign { fill: var(--bg-base); stroke: var(--fg-strong); stroke-width: 2; }
+/* 메신저 화면 — 사내 메신저 대화 실물. .rc 의 왼쪽 칸에 두고 오른쪽에 펜 메모 */
+.post-page .ms { padding: 14px 12px 8px; border: 1px solid var(--line-normal); border-radius: 18px; background: var(--bg-subtle); font-size: 14px; line-height: 1.55; }
+.post-page .ms > b { display: block; margin: 0 0 10px; text-align: center; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw .ms p { width: fit-content; max-width: 88%; margin: 0 0 8px; padding: 8px 12px; border-radius: 14px; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw .ms p.me { margin-left: auto; background: color-mix(in srgb, #2b7bf2 14%, var(--bg-base)); }
+.post-page .ms u { text-decoration: underline 2px #d4553f; text-underline-offset: 4px; }
+.post-page .ms-btns { display: flex; gap: 8px; margin-top: 8px; }
+.post-page .ms-btns span { padding: 4px 14px; border: 1px solid var(--line-normal); border-radius: 999px; background: var(--bg-base); font-size: 13px; font-weight: 600; color: var(--fg-strong); }
+.post-page .ms-btns span.on { border-color: transparent; background: var(--fg-strong); color: var(--bg-base); }
+/* 문서 종이 — 규정·프롬프트 같은 문서 실물(영수증 종이 .rc-paper 의 문서판) */
+.post-page .rc-paper.doc { background: #ffffff; font-family: var(--font-sans); font-size: 13.5px; line-height: 1.75; transform: rotate(0.6deg); }
+.post-page .rc-paper.doc b { text-align: left; font-size: 14px; }
+.post-page .rc-paper.doc p { display: block; margin: 0 0 6px; }
+.post-page .rc-paper.doc small { display: block; margin-bottom: 8px; font-size: 12px; color: #777; }
+/* 서류 더미 — 사람마다 쌓인 건수(배정이 몰리는지) */
+.post-page .gr .tk { fill: var(--bg-base); stroke: var(--fg-neutral); stroke-width: 1.2; }
+.post-page .gr .tk.hot { stroke: #d4553f; }
+/* 달력 — 날짜 계산 실물. 주말은 회색, 공휴일 빨간 글자, 틀린 답은 빨간 점선, 맞는 답은 진한 테두리 */
+.post-page .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 560px; }
+.post-page .cal > b { padding-bottom: 2px; text-align: center; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .cal > span { min-height: 66px; padding: 6px 6px 4px; border: 1px solid var(--line-normal); border-radius: 8px; background: var(--bg-base); font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--fg-strong); }
+.post-page .cal > span.we { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .cal > span.hd { color: #d4553f; }
+.post-page .cal > span em { display: block; margin-top: 5px; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.post-page .cal > span.bad { border: 2px dashed #d4553f; }
+.post-page .cal > span.bad em { color: #d4553f; }
+.post-page .cal > span.ok { border: 2px solid var(--fg-strong); }
+.post-page .cal > span.in em { color: var(--fg-neutral); }
+/* DB 화면 표 — 정형 데이터 실물(그림 안의 표). 찾은 줄은 노랑 */
+.post-page .rw table.dbt { margin: 0; border: 1px solid var(--line-normal); border-radius: 8px; background: var(--bg-base); font-size: 13px; line-height: 1.45; }
+.post-page .rw table.dbt th { background: var(--bg-subtle); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw table.dbt th, .post-page .rw table.dbt td { padding: 6px 8px; border-bottom: 1px solid var(--line-subtle); white-space: nowrap; }
+.post-page .rw table.dbt tr.on td { background: color-mix(in srgb, #ffcc00 32%, var(--bg-base)); font-weight: 700; color: var(--fg-strong); }
+/* 원문 펜 메모의 지우는 줄(빨간 취소선) */
+.post-page .rc-paper s { text-decoration: line-through 2px #d4553f; color: #999; }
+/* 세 칸 나란히 — 같은 대상을 세 가지로 다룬 작은 그림 여러 장(제목은 HTML) */
+.post-page .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.post-page .trio > div > b { display: block; margin-bottom: 8px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .trio > div > span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--fg-neutral); }
+.post-page .trio > div > span.pen { color: #d4553f; font-weight: 600; }
+.post-page .trio .gr { max-width: none; }
+/* 깔때기 층 */
+.post-page .gr .fn { fill: var(--bg-subtle); stroke: var(--line-normal); stroke-width: 1.2; }
+.post-page .gr .fn.on { fill: color-mix(in srgb, rgb(105, 197, 170) 16%, var(--bg-base)); stroke: var(--fg-primary-strong); }
+/* 문서 줄(글 줄은 회색 막대, 제목 줄은 진하게), 자르는 선 */
+.post-page .gr .dl { fill: var(--line-normal); }
+.post-page .gr .dl.h { fill: var(--fg-neutral); }
+.post-page .gr .cut { stroke: #d4553f; stroke-width: 1.6; stroke-dasharray: 5 4; }
+.post-page .gr .cut.ok { stroke: var(--fg-strong); }
+.post-page .gr .ovl { fill: color-mix(in srgb, #ffcc00 35%, transparent); }
+/* 실사 사진 줄 — 저작권 자유 사진(CC BY 등)을 같은 칸에 나란히, 아래 출처 한 줄(2026-11-30 "진짜 실사가 있으면 더 좋다") */
+.post-page .ph { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 12px; }
+.post-page .ph-i img { display: block; width: 100%; height: 200px; object-fit: contain; border-radius: 8px; background: var(--bg-subtle); }
+.post-page .ph-i span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; text-align: center; color: var(--fg-neutral); }
+@media (max-width: 560px) {
+  .post-page .ph { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .post-page .ph-i img { height: 150px; }
+  .post-page .rc { grid-template-columns: minmax(0, 1fr); }
+  .post-page .rc-paper { max-width: 270px; }
+}
+@media (max-width: 480px) {
+  .post-page .gr .gr-t { font-size: 20px; } .post-page .gr .gr-t.b { font-size: 21px; } .post-page .gr .gr-t.s { font-size: 17px; }
+  .post-page .rw table { font-size: 13.5px; }
+  .post-page .rw th, .post-page .rw td { padding-right: 8px; }
+  .post-page .ml-row { grid-template-columns: 1fr; gap: 2px; }
+  .post-page .bk { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .post-page .bk-row > .bk-bar { margin-bottom: 10px; }
+  .post-page .pb { gap: 10px 10px; }
+  .post-page .pb-r span, .post-page .pb-r em { font-size: 13px; }
+  .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
+  .post-page .sq, .post-page .sq-round { row-gap: 22px; }
+  .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
+}
+</style>
+<svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></g></symbol>
+</defs></svg>
+
+<div class="rw">
+  <h1>10,000개 청크 중 왜 이 3개가 LLM에게 갔을까요?</h1>
+  <p class="rw-lead">사내 규정 검색 Agent에 "개인 USB 써도 되나요?"라고 물었더니 출장 규정과 회의록을 근거로 엉뚱한 답을 합니다. 정작 보안 규정의 USB 조항은 근거에 없습니다. 벡터 DB에는 규정, 가이드, 회의록을 잘라 넣은 조각이 1만 개 있고 LLM에게는 그중 3개만 갑니다. 그 3개는 어떻게 골라질까요? 맞는 조각이 빠졌다면 어디부터 고쳐야 할까요?</p>
+
+  <section>
+    <h2>10,000개 청크는 어떻게 3개로 줄어드나요?</h2>
+    <p class="rw-ans">조건으로 거른 다음 검색하고 후보를 다시 채점해 3개만 남깁니다.</p>
+    <figure data-figure data-thumb>
+      <svg class="gr" viewBox="0 0 560 290" role="img" aria-label="깔때기: 청크 10,000개에서 메타데이터로 2,400개, 검색으로 20개, 다시 채점해 3개가 LLM에게 간다"><polygon class="fn" points="10.0,14 350.0,14 315.0,66 45.0,66"/><text class="gr-t b" x="180" y="46">10,000</text><text class="gr-t b l" x="372" y="38">전체 청크</text><text class="gr-t s l" x="372" y="58">규정·가이드·회의록</text><polygon class="fn" points="45.0,74 315.0,74 265.0,126 95.0,126"/><text class="gr-t b" x="180" y="106">2,400</text><text class="gr-t b l" x="372" y="98">메타데이터로 거름</text><text class="gr-t s l" x="372" y="118">현행 문서 · 내 부서</text><polygon class="fn" points="95.0,134 265.0,134 225.0,186 135.0,186"/><text class="gr-t b" x="180" y="166">20</text><text class="gr-t b l" x="372" y="158">검색 후보</text><text class="gr-t s l" x="372" y="178">낱말 + 뜻으로 찾음</text><polygon class="fn on" points="135.0,194 225.0,194 210.0,246 150.0,246"/><text class="gr-t b" x="180" y="226">3</text><text class="gr-t b l" x="372" y="218">다시 채점</text><text class="gr-t s l" x="372" y="238">질문과 한 쌍씩</text><svg class="gr-ic on" x="168" y="256" width="24" height="24"><use href="#i-bot"/></svg><text class="gr-t b l" x="372" y="274">LLM에게</text></svg>
+      <figcaption>질문 하나가 지나가는 깔때기입니다. 층마다 남는 개수는 설명을 위한 예시입니다.</figcaption>
+    </figure>
+    <p>문서를 검색할 수 있게 자른 조각을 <strong>청크</strong>(chunk)라고 합니다. 질문이 오면 먼저 현행 문서인지, 내가 볼 수 있는 부서 문서인지 같은 조건으로 걸러 대상을 줄입니다. 그다음 남은 청크에서 질문과 가까운 후보를 20개쯤 찾고 후보를 질문과 하나씩 다시 비교해 3개만 남깁니다.</p>
+    <p>LLM은 마지막에 받은 3개만 봅니다. <mark>맞는 청크가 앞 단계에서 떨어지면 LLM이 아무리 좋아도 답이 틀립니다.</mark> 그래서 RAG 답이 이상하면 모델보다 깔때기의 어느 층에서 맞는 청크가 빠졌는지부터 봅니다.</p>
+  </section>
+
+  <section>
+    <h2>검색 품질은 어디서부터 결정되나요?</h2>
+    <p class="rw-ans">벡터 DB에 넣기 전, 원문을 제대로 읽어 내는 데서 시작합니다.</p>
+    <figure data-figure>
+      <div class="rc">
+        <div class="rc-paper doc">
+          <p><s>ACME 정보보안 규정 v2 · 대외비</s></p>
+          <b>제14조(이동식 저장장치)</b>
+          <p>① 승인되지 않은 개인 USB 등 이동식 저장장치는 사용할 수 없다.</p>
+          <p><s>구분 허용 승인 필요 개인 USB 회사 USB 외장 SSD</s></p>
+          <p><s>- 12 -</s></p>
+        </div>
+        <div class="rc-notes">
+          <p class="rc-note">쪽마다 반복되는 머리말과 쪽 번호는 지운다<span>모든 청크에 같은 글자가 섞여 검색을 흐린다</span></p>
+          <p class="rc-note">표가 한 줄로 뭉개지면 칸을 살려 다시 읽는다<span>"개인 USB → 승인 필요"라는 관계가 사라진다</span></p>
+        </div>
+      </div>
+      <figcaption>PDF에서 글자만 뽑았을 때 흔히 생기는 일입니다. 규정 내용은 지어낸 예시입니다.</figcaption>
+    </figure>
+    <p>PDF에서 글자를 뽑는 단계를 <strong>파싱</strong>(parsing)이라고 합니다. 쪽마다 반복되는 머리말과 쪽 번호가 그대로 남으면 모든 청크에 같은 글자가 섞입니다. 표는 칸 구분이 사라져 한 줄로 뭉개지기 쉽고 스캔 문서는 글자 인식 오류가 섞입니다.</p>
+    <p>이 오류는 그대로 검색 대상이 됩니다. 검색이 안 될 때 임베딩 모델부터 바꾸기 전에 <strong class="hl">원문이 제대로 읽혔는지부터 확인합니다.</strong> 폐기된 옛 버전 문서를 빼고 문서마다 고유 번호와 버전을 붙여 두는 일도 이 단계에서 합니다.</p>
+  </section>
+
+  <section>
+    <h2>문서는 얼마나 잘게 잘라야 하나요?</h2>
+    <p class="rw-ans">글자 수보다 문서가 원래 나뉘는 단위로 자릅니다.</p>
+    <figure data-figure>
+      <div class="trio">
+        <div><b>너무 잘게</b><svg class="gr" viewBox="0 0 160 240" role="img" aria-hidden="true"><rect x="4" y="4" width="152" height="232" rx="6" fill="#fff" stroke="#c9c4b4"/><rect class="dl h" x="16" y="18" width="80" height="6" rx="3"/><rect class="dl" x="16" y="33" width="118" height="6" rx="3"/><rect class="dl" x="16" y="48" width="130" height="6" rx="3"/><rect class="dl" x="16" y="63" width="104" height="6" rx="3"/><rect class="dl" x="16" y="78" width="122" height="6" rx="3"/><rect class="dl h" x="16" y="93" width="80" height="6" rx="3"/><rect class="dl" x="16" y="108" width="118" height="6" rx="3"/><rect class="dl" x="16" y="123" width="130" height="6" rx="3"/><rect class="dl" x="16" y="138" width="104" height="6" rx="3"/><rect class="dl" x="16" y="153" width="122" height="6" rx="3"/><rect class="dl h" x="16" y="168" width="80" height="6" rx="3"/><rect class="dl" x="16" y="183" width="118" height="6" rx="3"/><rect class="dl" x="16" y="198" width="130" height="6" rx="3"/><rect class="dl" x="16" y="213" width="104" height="6" rx="3"/><line class="cut" x1="0" y1="43" x2="160" y2="43"/><line class="cut" x1="0" y1="73" x2="160" y2="73"/><line class="cut" x1="0" y1="103" x2="160" y2="103"/><line class="cut" x1="0" y1="133" x2="160" y2="133"/><line class="cut" x1="0" y1="163" x2="160" y2="163"/><line class="cut" x1="0" y1="193" x2="160" y2="193"/></svg><span class="pen">조건과 "단, 예외" 문장이 다른 청크로 갈라진다</span></div>
+        <div><b>통째로</b><svg class="gr" viewBox="0 0 160 240" role="img" aria-hidden="true"><rect x="4" y="4" width="152" height="232" rx="6" fill="#fff" stroke="#c9c4b4"/><rect class="dl h" x="16" y="18" width="80" height="6" rx="3"/><rect class="dl" x="16" y="33" width="118" height="6" rx="3"/><rect class="dl" x="16" y="48" width="130" height="6" rx="3"/><rect class="dl" x="16" y="63" width="104" height="6" rx="3"/><rect class="dl" x="16" y="78" width="122" height="6" rx="3"/><rect class="dl h" x="16" y="93" width="80" height="6" rx="3"/><rect class="dl" x="16" y="108" width="118" height="6" rx="3"/><rect class="dl" x="16" y="123" width="130" height="6" rx="3"/><rect class="dl" x="16" y="138" width="104" height="6" rx="3"/><rect class="dl" x="16" y="153" width="122" height="6" rx="3"/><rect class="dl h" x="16" y="168" width="80" height="6" rx="3"/><rect class="dl" x="16" y="183" width="118" height="6" rx="3"/><rect class="dl" x="16" y="198" width="130" height="6" rx="3"/><rect class="dl" x="16" y="213" width="104" height="6" rx="3"/></svg><span>주제 세 개가 한 덩어리 · 뜻이 흐려지고 토큰이 많다</span></div>
+        <div><b>조항 단위</b><svg class="gr" viewBox="0 0 160 240" role="img" aria-hidden="true"><rect x="4" y="4" width="152" height="232" rx="6" fill="#fff" stroke="#c9c4b4"/><rect class="dl h" x="16" y="18" width="80" height="6" rx="3"/><rect class="dl" x="16" y="33" width="118" height="6" rx="3"/><rect class="dl" x="16" y="48" width="130" height="6" rx="3"/><rect class="dl" x="16" y="63" width="104" height="6" rx="3"/><rect class="dl" x="16" y="78" width="122" height="6" rx="3"/><rect class="dl h" x="16" y="93" width="80" height="6" rx="3"/><rect class="dl" x="16" y="108" width="118" height="6" rx="3"/><rect class="dl" x="16" y="123" width="130" height="6" rx="3"/><rect class="dl" x="16" y="138" width="104" height="6" rx="3"/><rect class="dl" x="16" y="153" width="122" height="6" rx="3"/><rect class="dl h" x="16" y="168" width="80" height="6" rx="3"/><rect class="dl" x="16" y="183" width="118" height="6" rx="3"/><rect class="dl" x="16" y="198" width="130" height="6" rx="3"/><rect class="dl" x="16" y="213" width="104" height="6" rx="3"/><rect class="ovl" x="8" y="74" width="144" height="17" rx="3"/><rect class="ovl" x="8" y="149" width="144" height="17" rx="3"/><line class="cut ok" x1="0" y1="88" x2="160" y2="88"/><line class="cut ok" x1="0" y1="163" x2="160" y2="163"/></svg><span>제목에서 자르고 경계만 조금 겹친다(노랑)</span></div>
+      </div>
+      <figcaption>같은 규정 문서를 세 가지로 자른 모습입니다. 진한 줄이 조항 제목, 점선이 자르는 곳입니다.</figcaption>
+    </figure>
+    <p>너무 잘게 자르면 "개인 USB는 쓸 수 없다"와 바로 다음 줄의 "단, 보안팀 승인을 받은 경우는 예외로 한다"가 다른 청크로 갈라집니다. 앞 청크만 검색되면 LLM은 예외를 모른 채 답합니다. 반대로 통째로 넣으면 한 청크에 여러 주제가 섞여 뜻이 흐려지고 LLM에게 보내는 토큰도 늘어납니다.</p>
+    <table>
+      <thead><tr><th>문서</th><th>자르는 단위</th></tr></thead>
+      <tbody>
+        <tr><td>규정·법률</td><td>조·항</td></tr>
+        <tr><td>FAQ</td><td>질문과 답 한 쌍</td></tr>
+        <tr><td>기술 문서·마크다운</td><td>제목 아래 한 절</td></tr>
+        <tr><td>코드</td><td>함수·클래스</td></tr>
+        <tr><td>회의록</td><td>안건 하나</td></tr>
+      </tbody>
+    </table>
+    <p>경계에서 뜻이 끊기는 것을 줄이려고 앞뒤 청크를 조금 겹치게 자르기도 합니다. 이것을 <strong>overlap</strong>이라고 합니다. OpenAI의 vector store는 기본으로 800토큰씩 자르고 400토큰을 겹칩니다(2026-11-30 기준 문서). 겹칠수록 청크 수와 중복 결과가 늘어나니 <mark>overlap은 클수록 좋은 값이 아닙니다.</mark></p>
+  </section>
+
+  <section>
+    <h2>몇 개를 가져올지는 어떻게 정하나요?</h2>
+    <p class="rw-ans">최대 개수와 최소 점수를 함께 정하고 실제 질문으로 맞춰 갑니다.</p>
+    <figure data-figure>
+      <svg class="gr" viewBox="0 0 560 250" role="img" aria-label="검색 결과 다섯 개의 점수 막대. K=3에서 자르고 최소 점수 0.6 아래는 버린다"><text class="gr-t l" x="0" y="36">보안 규정 14조</text><rect class="fn on" x="170" y="20" width="309" height="22" rx="4"/><text class="gr-t s l" x="487" y="36">0.91</text><text class="gr-t l" x="0" y="76">보안 규정 15조</text><rect class="fn on" x="170" y="60" width="299" height="22" rx="4"/><text class="gr-t s l" x="477" y="76">0.88</text><text class="gr-t l" x="0" y="116">IT 가이드 3장</text><rect class="fn on" x="170" y="100" width="252" height="22" rx="4"/><text class="gr-t s l" x="430" y="116">0.74</text><text class="gr-t l" x="0" y="156">출장 규정 7조</text><rect class="fn" x="170" y="140" width="139" height="22" rx="4"/><text class="gr-t s l" x="317" y="156">0.41</text><text class="gr-t l" x="0" y="196">회의록 22번</text><rect class="fn" x="170" y="180" width="122" height="22" rx="4"/><text class="gr-t s l" x="300" y="196">0.36</text><line class="cut ok" x1="0" y1="136" x2="560" y2="136"/><text class="gr-t s" x="556" y="160" style="text-anchor: end">K = 3에서 자름</text><line class="cut" x1="374.0" y1="8" x2="374.0" y2="222"/><text class="gr-t s pen" x="374.0" y="238">최소 점수 0.6</text></svg>
+      <figcaption>"개인 USB 써도 되나요?"의 검색 결과입니다. 점수는 설명을 위해 지어낸 값입니다.</figcaption>
+    </figure>
+    <p>검색은 질문과 가까운 순서로 청크를 줄 세웁니다. 그중 몇 개를 가져올지 정하는 값이 <strong>Top-K</strong>입니다. K가 작으면 답에 필요한 조각이 빠지고 크면 관련 없는 조각이 섞여 토큰과 응답 시간이 늘어납니다.</p>
+    <p>점수가 너무 낮은 결과는 순위 안에 들어도 버리는 기준을 함께 둡니다. 이것이 <strong>임계값</strong>(threshold)입니다. 질문과 상관없는 문서만 있을 때 억지로 3개를 채우지 않게 해 줍니다. 다만 점수의 범위와 뜻은 벡터 DB와 거리 계산 방식마다 달라서 0.5나 0.7 같은 값을 정답처럼 옮겨 쓰면 안 됩니다. OpenAI의 파일 검색도 결과 개수(기본 10개, 최대 50개)와 최소 점수를 따로 정하게 합니다. <strong class="hl">두 값은 실제 질문을 모아 정답 청크가 들어오는지 보면서 맞춥니다.</strong></p>
+  </section>
+
+  <section>
+    <h2>순위 자체가 이상하면요?</h2>
+    <p class="rw-ans">후보를 넉넉히 뽑은 뒤 질문과 한 쌍씩 다시 채점합니다. 이것이 리랭킹입니다.</p>
+    <figure data-figure>
+      <svg class="gr" viewBox="0 0 560 240" role="img" aria-label="검색 순위 4위였던 보안 규정 14조가 다시 채점한 뒤 1위로 올라간다"><text class="gr-t s l" x="0" y="16">검색 순위</text><text class="gr-t s" x="560" y="16" style="text-anchor: end">다시 채점한 순위</text><line class="gr-e" x1="170" y1="39" x2="390" y2="79" style="stroke: var(--line-normal)"/><text class="gr-t l" x="0" y="44">1. 보안 15조</text><text class="gr-t" x="560" y="84" style="text-anchor: end">2. 보안 15조</text><line class="gr-e" x1="170" y1="79" x2="390" y2="119" style="stroke: var(--line-normal)"/><text class="gr-t l" x="0" y="84">2. IT 가이드</text><text class="gr-t" x="560" y="124" style="text-anchor: end">3. IT 가이드</text><line class="gr-e" x1="170" y1="119" x2="390" y2="159" style="stroke: var(--line-normal)"/><text class="gr-t l" x="0" y="124">3. 회의록</text><text class="gr-t" x="560" y="164" style="text-anchor: end">4. 회의록</text><line class="gr-e dash" x1="170" y1="159" x2="390" y2="39" style="stroke-width:2.4"/><text class="gr-t l b" x="0" y="164">4. 보안 14조</text><text class="gr-t b" x="560" y="44" style="text-anchor: end">1. 보안 14조</text><line class="gr-e" x1="170" y1="199" x2="390" y2="199" style="stroke: var(--line-normal)"/><text class="gr-t l" x="0" y="204">5. 출장 7조</text><text class="gr-t" x="560" y="204" style="text-anchor: end">5. 출장 7조</text></svg>
+      <figcaption>검색에서 4위였던 USB 조항이 다시 채점한 뒤 1위가 됩니다. 순위는 설명을 위한 예시입니다.</figcaption>
+    </figure>
+    <p>벡터 검색은 질문과 청크를 각각 따로 숫자로 바꿔 두고 거리만 잽니다. 그래서 빠르지만 "써도 되나요"와 "사용할 수 없다"의 관계까지는 잘 따지지 못합니다. <strong>리랭킹</strong>(reranking)은 후보 20개쯤을 질문과 한 쌍씩 모델에 함께 넣어 관련도를 다시 매기는 단계입니다. 이렇게 두 글을 함께 읽는 모델을 cross-encoder라고 부릅니다.</p>
+    <p>Anthropic은 청크에 문서 맥락을 덧붙이는 방법과 낱말 검색을 함께 쓰면 검색 실패가 49% 줄고 여기에 리랭킹을 더하면 67% 준다고 보고했습니다. 대신 후보마다 모델을 한 번 더 돌리니 응답이 느려지고 비용이 듭니다. 후보 수를 20개 안팎으로 묶어 두는 이유입니다.</p>
+  </section>
+
+  <section>
+    <h2>오류 코드처럼 정확한 글자는요?</h2>
+    <p class="rw-ans">낱말 검색과 뜻 검색을 함께 돌려 두 순위를 합칩니다.</p>
+    <div class="rs">
+      <div class="rs-c"><b>뜻 검색: "ERR-DB-18493 해결 방법"</b><div class="rs-j">1. 데이터베이스 연결 오류 일반 안내
+2. 로그인 실패 시 조치
+3. ERR-DB-18493 재시도 설정 변경</div></div>
+      <div class="rs-c"><b>낱말 검색: 같은 질문</b><div class="rs-j">1. <span class="ck ck-green">ERR-DB-18493 재시도 설정 변경</span>
+2. ERR-DB 계열 오류 목록</div></div>
+    </div>
+    <p class="after">뜻 검색은 "연결 오류"라는 뜻을 잘 잡지만 "18493"이라는 정확한 번호에는 무딥니다. BM25 같은 낱말 검색은 그 번호가 적힌 문서를 바로 찾습니다. 두 검색을 함께 돌리는 방식을 <strong>하이브리드 검색</strong>(hybrid search)이라고 합니다.</p>
+    <p>두 순위를 합칠 때는 점수 대신 순위를 쓰는 RRF(Reciprocal Rank Fusion)를 흔히 씁니다. 청크마다 각 검색에서의 순위로 1/(60 + 순위)를 더해 합계가 큰 순서로 다시 세웁니다. 점수의 범위가 다른 두 검색을 바로 섞을 수 있어서입니다. OpenAI 파일 검색도 RRF로 두 검색을 섞고 각각의 비중을 조절하게 합니다.</p>
+  </section>
+
+  <section>
+    <h2>코드로 쓰면 어떻게 되나요?</h2>
+    <p class="rw-ans">깔때기의 층마다 몇 줄씩입니다.</p>
+    <p>깔때기의 "메타데이터로 거름"이 ②, "검색 후보"가 ③, "다시 채점"이 ④입니다. 공개 모델로 썼고 마지막 3개를 Claude나 GPT의 프롬프트에 넣으면 RAG가 됩니다.</p>
+    <div class="cd">
+<pre data-title="retrieve.py" data-hl="10,17,19,27"><code class="language-python">import numpy as np
+from rank_bm25 import BM25Okapi
+from sentence_transformers import SentenceTransformer, CrossEncoder
+
+embedder = SentenceTransformer("BAAI/bge-m3")
+reranker = CrossEncoder("BAAI/bge-reranker-v2-m3")
+
+def build(chunks):
+    # ① 미리 해 두는 일: 낱말 색인과 임베딩
+    texts = [c["text"] for c in chunks]
+    bm25 = BM25Okapi([t.split() for t in texts])
+    vecs = embedder.encode(texts, normalize_embeddings=True)
+    return bm25, vecs
+
+def search(q, chunks, bm25, vecs, k=3, pool=20):
+    # ② 조건으로 먼저 거른다 — 현행 문서만
+    alive = {i for i, c in enumerate(chunks) if c["is_active"]}
+    # ③ 낱말 순위와 뜻 순위를 따로 매긴 뒤 RRF로 합친다
+    kw = np.argsort(-bm25.get_scores(q.split()))
+    sem = np.argsort(-(vecs @ embedder.encode(q, normalize_embeddings=True)))
+    fused = {}
+    for ranking in (kw, sem):
+        for rank, i in enumerate([i for i in ranking if i in alive][:pool]):
+            fused[i] = fused.get(i, 0) + 1 / (60 + rank)
+    cand = sorted(fused, key=fused.get, reverse=True)[:pool]
+    # ④ 후보를 질문과 한 쌍씩 다시 채점해 k개만
+    scores = reranker.predict([(q, chunks[i]["text"]) for i in cand])
+    best = sorted(zip(cand, scores), key=lambda x: -x[1])[:k]
+    return [chunks[i] for i, _ in best]</code></pre>
+<ol class="pg-code-notes">
+  <li>청크마다 낱말 색인(BM25)과 임베딩을 미리 만들어 둡니다. 질문이 올 때마다 문서를 다시 임베딩하지 않습니다. 한국어는 띄어쓰기로만 나누면 조사가 붙어 낱말 검색이 약하니 실제로는 형태소 분석기로 나눕니다.</li>
+  <li>청크에 저장해 둔 메타데이터로 거릅니다. 실제 벡터 DB에서는 검색 쿼리의 필터 조건으로 넘깁니다.</li>
+  <li>두 검색의 순위를 1/(60 + 순위)로 더해 후보 20개를 고릅니다. 60은 RRF를 처음 제안한 논문이 쓴 값입니다.</li>
+  <li>cross-encoder가 질문과 후보를 함께 읽고 점수를 매깁니다. 이 모델의 점수는 0~1 사이가 아닐 수 있어서 여기서는 순위로만 자릅니다.</li>
+</ol>
+    </div>
+    <p class="after">rank-bm25 0.2.2, sentence-transformers 6.3(2026-11-30 기준)으로 썼습니다. BGE-M3는 한국어를 포함한 여러 언어를 지원하는 임베딩 모델입니다. OpenAI의 <code>file_search</code>를 쓰면 이 깔때기를 서버가 대신하고 <code>ranking_options</code>로 최소 점수와 하이브리드 비중을 조절합니다.</p>
+  </section>
+
+  <section>
+    <h2>참고 자료</h2>
+    <ul class="rw-refs">
+      <li><a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic, Introducing Contextual Retrieval</a> — 검색 실패 49%·67% 감소, BM25와 리랭킹</li>
+      <li><a href="https://developers.openai.com/api/docs/guides/retrieval">OpenAI, Retrieval</a> — 기본 청크 800토큰·overlap 400토큰, 결과 개수, score_threshold, 하이브리드 RRF</li>
+      <li><a href="https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf">Cormack 외, Reciprocal Rank Fusion (SIGIR 2009)</a></li>
+      <li><a href="https://sbert.net/docs/cross_encoder/usage/usage.html">Sentence Transformers, Cross Encoder 사용법</a></li>
+      <li><a href="https://huggingface.co/BAAI/bge-reranker-v2-m3">BAAI, bge-reranker-v2-m3</a></li>
+    </ul>
+  </section>
+</div>
