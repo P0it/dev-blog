@@ -43,6 +43,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 | 2 | 파인튜닝은 Prompt 수정보다 무거운 선택지로 소개(공급사 지원은 다루지 않음) | 2026-11-30 기준 공급사 상황을 표로 더함: OpenAI 셀프서비스 파인튜닝 종료(2026-05-07 신규 조직 차단, 12-15 전면 중단, 기존 모델은 바탕 모델 종료까지), Claude 는 Bedrock 의 Claude 3 Haiku 만, Gemini 는 Vertex AI 지도·선호 튜닝 | OpenAI Deprecations·SFT 문서, AWS·Google 문서 |
 | 2 | LoRA/PEFT 로 비용이 낮아질 수 있다고만 언급 | LoRA 논문 수치(GPT-3 175B 대비 학습 파라미터 1/10,000, GPU 메모리 1/3, 추론 지연 없음)를 붙임 | arXiv 2106.09685 |
 | 2 | Reasoning 모델에는 결과 중심 지시 | OpenAI "단계별 생각 지시 불필요·예시 없이 먼저", Anthropic "손으로 적은 단계보다 일반적인 지시"를 근거로 붙이고 예시 개수(3~5개)·`<example>` 태그 권장을 더함 | OpenAI Reasoning best practices, Anthropic Prompting best practices |
+| 3 | 조회 툴이 사번·이름을 인자로 받는 설계(`get_leave_balance(emp_id)`), Claude SDK Tool Calling | 본인 조회 도구는 입력 칸 없이 만들고 사번은 로그인 정보에서 코드가 넣음(남의 기록 노출 방지), 신청 도구는 확인 버튼을 코드에 둠, 예시 데이터·이름을 바꾸고 코드는 OpenAI Responses API 로 | OpenAI Function calling "Don't make the model fill arguments you already know", OpenAI Agent 가이드(위험한 동작은 사람 확인) |
 
 ## 편 목록
 
@@ -54,7 +55,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 |---|---|---|---|---|
 | 1 | 이 일은 Agent에게 맡길까, 그냥 코드로 짤까요? (`agent-or-workflow-llm-judgment`) | 챗봇·코파일럿·Agent, 다음 행동을 누가 정하나(워크플로 vs Agent), LLM 에 맡길 판단의 세 기준, 고정 흐름 안의 LLM 한 칸, 결과 형식 검사와 사람 승인 | 1 · 5 · 14 | 발행 |
 | 2 | 프롬프트로 고칠까, 모델을 다시 학습시킬까요? (`prompt-or-fine-tune-weights`) | 사전 학습·파인튜닝·프롬프트·RAG, 가중치, LoRA·관리형 파인튜닝, 추론 모델에는 결과 중심 지시 | 2 · 7 | 발행 |
-| 3 | 휴가 문의 Agent는 숫자와 규정을 어디서 가져와야 할까요? | 숫자는 DB 도구, 규정은 원문 인용, 애매하면 되묻기(동명이인), 쓰기 도구 전 확인, 시스템 프롬프트 규칙 | 3 · 11 | 계획 |
+| 3 | 휴가 문의 Agent는 숫자와 규정을 어디서 가져와야 할까요? (`leave-agent-db-policy-quote`) | 숫자는 DB 도구, 규정은 원문 인용, 애매하면 되묻기(동명이인), 쓰기 도구 전 확인, 시스템 프롬프트 규칙 | 3 · 11 | 발행 |
 | 4 | Agent에게 점수 계산과 담당자 배정을 맡겨도 될까요? | 계산·배정은 코드, LLM 은 읽기·분류, 결과 형식 고정, 로드밸런싱 | 3 · 5 | 계획 |
 
 ### Part 2. RAG를 서비스로
