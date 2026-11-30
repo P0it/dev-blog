@@ -1,0 +1,451 @@
+---
+title: LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요?
+slug: langchain-langgraph-what-they-replace
+excerpt: Agent를 SDK로 직접 짜 보면 회사 코드에서 자주 보이는 LangChain과 LangGraph가 무엇을 줄여 주는지 궁금해집니다. 도구가 LLM에게 보이는 모양, 프롬프트·모델·파서를 잇는 체인, 대화 기억, RAG, 검증 재시도 그래프와 사람 승인 interrupt를 실제로 돌린 출력과 함께 봅니다.
+tags: [LangChain, LangGraph, AI Agent, Python]
+category: ai
+series: agent-sdk-handson
+series_order: 2
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/langchain-langgraph-what-they-replace-mx2ve0ux.jpg
+---
+<!-- page -->
+<!-- Agent SDK로 직접 만들어 보기 2편 — 계획 docs/series/agent-sdk-handson.md, 절차 /basics -->
+<style>
+/* AI Agent, 기초부터 하나씩(agent-basics) 공통 스타일 — npm run basics -- restyle 이 각 원고의 첫 <style> 에 구워 넣는다.
+   고치면 restyle 로 시리즈 전체를 다시 굽는다. 규약: docs/series/agent-basics.md "형식" · .claude/commands/basics.md */
+/* ── 틀: 모든 블록이 같은 왼쪽 선·같은 폭. 시선은 위에서 아래로만 간다 ── */
+.post-page .rw { max-width: 680px; margin: 0 auto; padding: clamp(40px, 7vw, 88px) 20px 120px; font-family: var(--font-sans); font-size: clamp(17px, 1.6vw, 18px); line-height: 1.85; color: var(--fg-normal); word-break: keep-all; }
+.post-page .rw *, .post-page .rw *::before, .post-page .rw *::after { box-sizing: border-box; }
+.post-page .rw p { margin: 0 0 1.5em; }
+.post-page .rw strong { color: var(--fg-strong); font-weight: 700; }
+.post-page .rw h1 { margin: 0 0 28px; font-family: var(--font-display); font-size: clamp(30px, 5.2vw, 44px); font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--fg-strong); }
+.post-page .rw .rw-lead { font-size: clamp(18px, 2vw, 20px); line-height: 1.8; margin-bottom: 0; }
+
+/* ── 섹션: 작은 질문 → 큰 답 한 줄 ── */
+.post-page .rw section { margin-top: clamp(104px, 13vw, 144px); }
+.post-page .rw h2 { margin: 0 0 16px; font-family: var(--font-sans); font-size: clamp(18px, 2vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: 0; color: var(--fg-neutral); }
+.post-page .rw .rw-ans { margin: 0 0 40px; font-family: var(--font-display); font-size: clamp(25px, 3.9vw, 33px); font-weight: 700; line-height: 1.38; letter-spacing: -0.02em; color: var(--fg-strong); }
+
+/* ── 그림: 세로 줄(나 · Agent · LLM)마다 한 사람. 글은 보낸 줄에서 받는 줄로 간다 ── */
+.post-page .rw figure { margin: 8px 0 48px; }
+.post-page .rw figcaption { margin-top: 18px; font-size: 14.5px; line-height: 1.7; color: var(--fg-neutral); }
+.post-page .sq { --life: color-mix(in srgb, var(--fg-alternative) 45%, transparent); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 30px;
+  background: linear-gradient(var(--life), var(--life)) calc(100% / 6) 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 50% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) calc(500% / 6) 0 / 1.5px 100% no-repeat; }
+.post-page .sq.agent { position: relative; isolation: isolate; padding-top: 30px; }
+.post-page .sq.agent::before { content: ""; position: absolute; z-index: -1; inset: 0 -6px -10px calc(100% / 3 - 6px); border-radius: 18px; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sq.agent::after { content: "Agent"; position: absolute; top: 4px; left: calc(100% / 3 + 6px); font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg-primary-strong); }
+.post-page .sq.agent .rw-actor { background: transparent; }
+.post-page .sq.two { grid-template-columns: repeat(2, minmax(0, 1fr)); background: linear-gradient(var(--life), var(--life)) 25% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 75% 0 / 1.5px 100% no-repeat; }
+.post-page .rw-actor { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 18px; background: var(--bg-base); text-align: center; font-size: 14px; line-height: 1.4; color: var(--fg-strong); }
+.post-page .rw-actor svg { width: 44px; height: 44px; padding: 9px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw-actor b { font-weight: 700; }
+.post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
+.post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
+.post-page .sq-m.c12 { grid-column: 1 / 3; }
+.post-page .sq-m.c23 { grid-column: 2 / 4; }
+.post-page .rw-msg { max-width: 100%; padding: 10px 14px 11px; border: 1px solid var(--line-normal); border-radius: 10px; background: var(--bg-base); color: var(--fg-strong); font-size: 13.5px; line-height: 1.5; }
+.post-page .rw-msg i { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw-msg small { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line-normal); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw-msg.ask { border-color: var(--fg-primary-strong); }
+.post-page .rw-msg.ask i { color: var(--fg-primary-strong); }
+.post-page .rw-msg.ans { border: 1.5px solid var(--fg-strong); }
+.post-page .rw-msg.ans i { color: var(--fg-strong); }
+.post-page .sq-arr { position: relative; align-self: stretch; margin: 0 25%; height: 0; border-top: 1.5px solid var(--fg-neutral); }
+.post-page .sq-arr::after { content: ""; position: absolute; top: -5.5px; border: 4.75px solid transparent; }
+.post-page .sq-m.r .sq-arr::after { right: -1px; border-right-width: 0; border-left-color: var(--fg-neutral); }
+.post-page .sq-m.l .sq-arr::after { left: -1px; border-left-width: 0; border-right-color: var(--fg-neutral); }
+/* Agent 줄 위에서 일어나는 일(도구 실행) */
+.post-page .sq-act { grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 999px; background: var(--bg-primary-tint); font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--fg-strong); }
+.post-page .sq-act svg { flex: none; width: 15px; height: 15px; color: var(--fg-primary-strong); }
+.post-page .sq-act.off { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .sq-act.off svg { color: var(--fg-alternative); }
+/* 한 바퀴 묶음 — 세로 줄을 그대로 물려받는다 */
+.post-page .sq-round { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: subgrid; row-gap: 30px; padding: 36px 0 22px; }
+.post-page .sq-round::before { content: ""; position: absolute; inset: 0 calc(100% / 6 - 26px) 0 calc(100% / 3 - 4px); border: 1.5px dashed var(--line-normal); border-radius: 14px; pointer-events: none; }
+.post-page .sq-round::after { content: attr(data-label); position: absolute; top: -10px; left: calc(100% / 3 + 8px); padding: 0 7px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+
+.post-page .rw blockquote { margin: 0 0 1.5em; padding: 0; border: 0; font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 22px); font-weight: 600; line-height: 1.6; color: var(--fg-strong); }
+.post-page .rw blockquote cite { display: block; margin-top: 8px; font-family: var(--font-sans); font-size: 14px; font-style: normal; font-weight: 400; color: var(--fg-neutral); }
+.post-page .rw .rw-refs { margin: 0; padding-left: 1.2em; font-size: 15.5px; line-height: 1.8; }
+.post-page .rw .rw-refs li { margin: 0 0 6px; }
+/* 다음 토큰 후보 막대 */
+/* 막대 그림 — 이름·막대·값 세 칸을 그림 전체가 함께 맞춰, 이름과 값은 한 줄로(어설픈 줄바꿈 방지, 2026-11-26) */
+.post-page .pb { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px 14px; max-width: 560px; line-height: 1.4; }
+.post-page .pb-in { grid-column: 1 / -1; margin: 0 0 6px; font-size: 15px; color: var(--fg-strong); }
+.post-page .pb-in b { padding: 1px 8px; border: 1.5px dashed var(--fg-primary-strong); border-radius: 6px; color: var(--fg-primary-strong); }
+.post-page .pb-r { display: contents; font-size: 14.5px; }
+.post-page .pb-r span, .post-page .pb-r em { white-space: nowrap; font-size: 14.5px; }
+.post-page .pb-r span:first-child { font-weight: 600; color: var(--fg-strong); }
+.post-page .pb-r i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-normal); }
+.post-page .pb-r.on i { background: var(--fg-primary-strong); }
+.post-page .pb-r em { font-style: normal; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--fg-neutral); text-align: right; }
+/* 도구 목록 카드 */
+.post-page .tl { display: grid; gap: 14px; }
+.post-page .tl-c { position: relative; padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; background: var(--bg-base); font-size: 14.5px; line-height: 1.65; }
+.post-page .tl-c.on { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .tl-c.on::after { content: "LLM이 고른 도구"; position: absolute; top: -11px; right: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-primary-strong); }
+.post-page .tl-c dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.post-page .tl-c dt { font-size: 12.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .tl-c dd { margin: 0; color: var(--fg-strong); }
+/* 응답 두 가지 */
+.post-page .rs { display: grid; gap: 14px; }
+.post-page .rs-c { padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.post-page .rs-c.ask { border-color: var(--fg-primary-strong); }
+.post-page .rs-c > b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--fg-neutral); }
+.post-page .rs-c.ask > b { color: var(--fg-primary-strong); }
+.post-page .rs-c .rs-j { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.75; color: var(--fg-strong); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.post-page .rs-c .rs-hl { padding: 1px 3px; border-radius: 4px; background: var(--bg-primary-tint); color: inherit; font-weight: 700; }
+.post-page .rw .after { margin-top: 40px; }
+.post-page .rw table { width: 100%; margin: 8px 0 40px; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+.post-page .rw th, .post-page .rw td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line-normal); text-align: left; vertical-align: top; }
+.post-page .rw th { font-size: 13px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw td:first-child { color: var(--fg-strong); }
+.post-page .rw td code { overflow-wrap: anywhere; }
+.post-page .rw-msg.err { border-color: #d4553f; }
+.post-page .rw-msg.err i { color: #d4553f; }
+.post-page .rw-msg u { text-decoration: none; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-neutral); }
+/* 코드 ↔ 설명 색 짝 — 예시 코드의 키와 아래 설명의 같은 낱말을 같은 색으로(POSTING 2-1, 색표는 docs/series/agent-basics.md) */
+.post-page .rw { --ck-blue: #2f6fdb; --ck-green: #12805c; --ck-violet: #7a4fd6; --ck-orange: #c0641b; --ck-pink: #b03a6f; --ck-cyan: #0e7490; --ck-brown: #946200; --ck-red: #c62828; --ck-olive: #637000; }
+[data-theme="dark"] .post-page .rw { --ck-blue: #7aa7ff; --ck-green: #4fd1a1; --ck-violet: #b79bff; --ck-orange: #f0a35e; --ck-pink: #f08bbb; --ck-cyan: #5fd0e6; --ck-brown: #e2b65c; --ck-red: #ff8a80; --ck-olive: #c3d36a; }
+.post-page .ck-blue, .post-page .ck-user { --ck: var(--ck-blue); } .post-page .ck-green, .post-page .ck-asst { --ck: var(--ck-green); }
+.post-page .ck-violet, .post-page .ck-sys { --ck: var(--ck-violet); } .post-page .ck-orange, .post-page .ck-max { --ck: var(--ck-orange); }
+.post-page .ck-pink, .post-page .ck-msg { --ck: var(--ck-pink); } .post-page .ck-cyan { --ck: var(--ck-cyan); } .post-page .ck-brown { --ck: var(--ck-brown); }
+.post-page .ck-red { --ck: var(--ck-red); } .post-page .ck-olive { --ck: var(--ck-olive); }
+.post-page .rs-j .ck { color: var(--ck); font-weight: 700; }
+.post-page .rw code.ck { padding: 0.12em 0.42em; border-radius: 5px; background: color-mix(in srgb, var(--ck) 12%, transparent); color: var(--ck); font-family: var(--font-mono); font-size: 0.86em; font-weight: 600; }
+.post-page .rw .ck-t { color: var(--ck) !important; font-weight: 700; }
+.post-page .rw mark code { background: none; padding: 0; }
+/* 요청 칸 안의 메시지 줄 */
+.post-page .rw-msg .mr { display: block; margin-top: 4px; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 12.5px; }
+.post-page .rw-msg .mr b { margin-right: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .rw-msg .mr.new { border: 1.5px solid var(--fg-strong); }
+/* 메시지 목록 — 호출마다 실려 가는 칸 */
+.post-page .ml { display: grid; gap: 22px; }
+.post-page .ml-call { position: relative; padding: 26px 14px 14px; border: 1.5px dashed var(--line-normal); border-radius: 14px; }
+.post-page .ml-call::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .ml-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid var(--line-normal); border-radius: 9px; background: var(--bg-base); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-row + .ml-row { margin-top: 6px; }
+.post-page .ml-row > span { min-width: 0; }
+.post-page .ml-row b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .ml-row.new { border: 1.5px solid var(--fg-strong); }
+.post-page .ml-row.miss { border-style: dashed; color: var(--fg-alternative); }
+.post-page .ml-out { margin-top: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg-primary-tint); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-out.err { background: color-mix(in srgb, #d4553f 14%, transparent); }
+.post-page .ml-out i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--fg-neutral); margin-right: 8px; }
+/* 이름표 단 카드(좋은 예·나쁜 예 등) */
+.post-page .cx { display: grid; gap: 22px; }
+.post-page .cx-c { position: relative; padding: 22px 16px 14px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14.5px; line-height: 1.7; color: var(--fg-strong); }
+.post-page .cx-c::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .cx-c.good { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .cx-c.good::before { color: var(--fg-primary-strong); }
+.post-page .cx-c.bad { border: 1.5px dashed #d4553f; }
+.post-page .cx-c.bad::before { color: #d4553f; }
+.post-page .cx-c p { margin: 0 0 6px; }
+.post-page .cx-c small { display: block; margin-top: 8px; font-size: 13px; color: var(--fg-neutral); }
+/* 가로 블록 띠(프롬프트 앞부분·캐시) */
+.post-page .bk { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 14px 12px; line-height: 1.4; }
+.post-page .bk-row { display: contents; font-size: 13px; }
+.post-page .bk-row > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .bk-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.post-page .bk-bar i { display: grid; place-items: center; flex: var(--f) 1 0; min-width: 0; padding: 0 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--fg-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg-subtle); border-right: 2px solid var(--bg-base); }
+.post-page .bk-bar i.c { background: var(--bg-primary-tint); }
+.post-page .bk-bar i.free { background: none; border: 1.5px dashed var(--line-normal); color: var(--fg-alternative); }
+.post-page .bk-bar i.n { background: color-mix(in srgb, #ffcc00 30%, transparent); }
+.post-page .bk-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .bk-key b { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+/* 스트리밍 조각 */
+.post-page .st { display: grid; gap: 10px; }
+.post-page .st-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.post-page .st-row > span { font-family: var(--font-mono); color: var(--fg-neutral); }
+.post-page .st-row div { display: flex; flex-wrap: wrap; gap: 4px; }
+.post-page .st-row u { text-decoration: none; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .st-row u.on { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그래프 그림 */
+.post-page .gr { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; }
+.post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
+.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: var(--bg-primary-tint); }
+.post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
+.post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
+.post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
+.post-page .gr .gr-e.dash { stroke-dasharray: 5 4; stroke: var(--fg-primary-strong); }
+.post-page .gr .gr-head { fill: var(--fg-neutral); }
+.post-page .gr .gr-t { font-family: var(--font-sans); font-size: 14px; fill: var(--fg-strong); text-anchor: middle; }
+.post-page .gr .gr-t.b { font-weight: 700; font-size: 15px; }
+.post-page .gr .gr-t.s { font-size: 12.5px; fill: var(--fg-neutral); }
+.post-page .gr .gr-t.l { text-anchor: start; }
+@media (max-width: 480px) {
+  .post-page .gr .gr-t { font-size: 20px; } .post-page .gr .gr-t.b { font-size: 21px; } .post-page .gr .gr-t.s { font-size: 17px; }
+  .post-page .rw table { font-size: 13.5px; }
+  .post-page .rw th, .post-page .rw td { padding-right: 8px; }
+  .post-page .ml-row { grid-template-columns: 1fr; gap: 2px; }
+  .post-page .bk { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .post-page .bk-row > .bk-bar { margin-bottom: 10px; }
+  .post-page .pb { gap: 10px 10px; }
+  .post-page .pb-r span, .post-page .pb-r em { font-size: 13px; }
+  .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
+  .post-page .sq, .post-page .sq-round { row-gap: 22px; }
+  .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
+}
+</style>
+<svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-file-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="m9 15 2 2 4-4" /></g></symbol>
+<symbol id="i-git-branch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6a9 9 0 0 0-9 9V3" /> <circle cx="18" cy="6" r="3" /> <circle cx="6" cy="18" r="3" /></g></symbol>
+<symbol id="i-timer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2" /> <line x1="12" x2="15" y1="14" y2="11" /> <circle cx="12" cy="14" r="8" /></g></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></g></symbol>
+</defs></svg>
+
+<div class="rw">
+  <h1>LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요?</h1>
+  <p class="rw-lead">문구점 매출을 조회하는 Agent를 SDK로 40줄 만에 짰다고 해 보겠습니다. 그런데 회사 저장소를 열어 보니 <code>from langchain</code>과 <code>from langgraph</code>가 여기저기 보입니다. 직접 짜도 돌아가는데 이 둘은 왜 쓰는 걸까요? 쓴다면 무엇을 맡기고 무엇은 여전히 내가 짜야 할까요?</p>
+
+  <section>
+    <h2>LangChain과 LangGraph는 무엇이 다른가요?</h2>
+    <p class="rw-ans">LangChain은 부품 상자이고 LangGraph는 그 부품을 어떤 순서로 돌릴지 정하는 실행기입니다.</p>
+    <figure data-figure data-thumb>
+      <div class="cx">
+        <div class="cx-c" data-label="LangChain">
+          <p>모델·프롬프트·도구·출력 파서를 회사와 상관없이 같은 모양으로 다루게 해 줍니다. Claude를 쓰다가 GPT로 바꿔도 나머지 코드는 그대로 둡니다.</p>
+          <small>핵심 부품: 도구(@tool), 메시지, 프롬프트, 출력 파서, create_agent</small>
+        </div>
+        <div class="cx-c good" data-label="LangGraph">
+          <p>Agent의 흐름을 칸과 화살표로 그려서 실행합니다. 반복, 갈림길, 멈췄다 이어 가기를 선언으로 적습니다.</p>
+          <small>핵심 부품: 상태(State), 노드(Node), 엣지(Edge), checkpointer, interrupt</small>
+        </div>
+      </div>
+      <figcaption>LangChain의 Agent 함수도 안에서는 LangGraph 그래프로 돕니다. 둘은 위아래 층으로 함께 씁니다.</figcaption>
+    </figure>
+    <p><strong>LangChain</strong>은 LLM 앱을 만들 때 반복해서 쓰는 부품을 모은 라이브러리입니다. 회사마다 다른 모델 API를 같은 함수로 부르게 해 주는 것이 가장 큰 일입니다. <strong>LangGraph</strong>는 같은 회사가 만든 실행 엔진입니다. "검증에 실패하면 다시 쓰되 최대 두 번" 같은 흐름을 그래프로 그립니다.</p>
+    <p>둘 다 SDK로 직접 짤 수 있는 일을 대신해 줍니다. <strong class="hl">직접 한 번 짜 보면 프레임워크가 무엇을 줄여 주는지 보입니다.</strong> 아래에서는 하나씩 직접 짠 코드와 비교합니다.</p>
+  </section>
+
+  <section>
+    <h2>LLM은 내가 만든 함수를 어떤 모양으로 보나요?</h2>
+    <p class="rw-ans">이름, 설명, 입력 형식 세 가지만 봅니다. 함수 안의 코드는 보지 못합니다.</p>
+    <figure data-figure>
+      <div class="rs">
+        <div class="rs-c ask"><b>내가 쓴 함수</b><div class="rs-j">@tool
+def <span class="ck ck-blue">monthly_sales</span>(month: str) -&gt; int:
+    """<span class="ck ck-violet">월(YYYY-MM)을 받아 그 달 매출 합계를 돌려준다.</span>"""
+    if month not in SALES:
+        raise ValueError(f"{month} 데이터가 없습니다")
+    return SALES[month]</div></div>
+        <div class="rs-c"><b>LLM에게 전달되는 모양 (실제 출력)</b><div class="rs-j">{"type": "function",
+ "function": {
+   "name": "<span class="ck ck-blue">monthly_sales</span>",
+   "description": "<span class="ck ck-violet">월(YYYY-MM)을 받아 그 달 매출 합계를 돌려준다.</span>",
+   "parameters": {"properties": {"month": {"type": "string"}},
+                  <span class="ck ck-orange">"required"</span>: ["month"], "type": "object"}}}</div></div>
+      </div>
+      <figcaption>함수 이름이 도구 이름, docstring이 설명, 타입 힌트가 입력 형식이 됩니다. if 문과 SALES는 LLM에게 가지 않습니다.</figcaption>
+    </figure>
+    <p><code>@tool</code>을 붙이면 LangChain이 함수 이름·docstring·타입 힌트를 읽어 <strong>JSON Schema</strong>로 바꿉니다. JSON Schema는 "이 입력은 문자열 하나이고 꼭 있어야 한다" 같은 규칙을 JSON으로 적는 표준입니다. 그래서 docstring과 타입 힌트가 곧 LLM이 읽는 프롬프트입니다. <mark>docstring을 지우면 설명이 비어서 LLM이 언제 이 도구를 써야 할지 모릅니다.</mark></p>
+    <p>없는 달을 넣으면 함수는 오류를 냅니다. Agent 안에서는 이 오류가 프로그램을 멈추지 않고 관찰로 LLM에게 돌아갑니다. 오류 글에 "가능한 달: 2026-09, 2026-10"처럼 고칠 방법을 넣어 두면 LLM이 입력을 고쳐 다시 부릅니다.</p>
+  </section>
+
+  <section>
+    <h2>프롬프트와 모델과 파서는 어떻게 잇나요?</h2>
+    <p class="rw-ans">세로 막대 <code>|</code>로 이어 체인을 만듭니다. 앞 칸의 출력이 다음 칸의 입력이 됩니다.</p>
+    <figure data-figure>
+      <svg class="gr" viewBox="0 0 560 200" role="img" aria-label="프롬프트, 모델, 파서로 이어지는 체인">
+        <defs><marker id="gr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+        <rect class="gr-term" x="10" y="30" width="110" height="44" rx="22"/><text class="gr-t" x="65" y="57">형광펜</text>
+        <rect class="gr-node" x="150" y="22" width="110" height="60" rx="12"/><text class="gr-t b" x="205" y="49">프롬프트</text><text class="gr-t s" x="205" y="69">빈칸 채우기</text>
+        <rect class="gr-node on" x="290" y="22" width="110" height="60" rx="12"/><text class="gr-t b" x="345" y="49">모델</text><text class="gr-t s" x="345" y="69">LLM 호출</text>
+        <rect class="gr-node" x="430" y="22" width="120" height="60" rx="12"/><text class="gr-t b" x="490" y="49">출력 파서</text><text class="gr-t s" x="490" y="69">글 → 파이썬 값</text>
+        <path class="gr-e" d="M122 52 L144 52" marker-end="url(#gr-a)"/>
+        <path class="gr-e" d="M262 52 L284 52" marker-end="url(#gr-a)"/>
+        <path class="gr-e" d="M402 52 L424 52" marker-end="url(#gr-a)"/>
+        <text class="gr-t s" x="205" y="120">"형광펜을 한 문장으로…"</text>
+        <text class="gr-t s" x="345" y="150">AIMessage(글)</text>
+        <text class="gr-t s" x="490" y="180">str 또는 객체</text>
+      </svg>
+      <figcaption>chain = prompt | llm | parser. 체인끼리도 다시 이어 붙일 수 있습니다.</figcaption>
+    </figure>
+    <p>프롬프트 칸은 <code>"{topic}을 한 문장으로 설명해 줘"</code> 같은 틀에 값을 채웁니다. 역할 지시와 질문을 나눠 쓰는 챗 프롬프트, 예시 몇 개를 보여 주고 같은 형식으로 답하게 하는 <strong>few-shot</strong>, 날짜처럼 늘 같은 값을 미리 채워 두는 partial도 이 칸에서 합니다.</p>
+    <p>출력 파서는 LLM이 쓴 글을 파이썬 값으로 바꿉니다. 쉼표로 나눈 목록, JSON, Pydantic 객체로 바꾸는 파서가 있습니다. 다만 파서는 LLM이 형식을 지켜 줘야 동작합니다. <mark>모델이 형식 강제를 지원하면 파서보다 <code>with_structured_output</code>이 안전합니다.</mark> 모델 API가 스키마에 맞는 답만 만들도록 막아 주기 때문입니다.</p>
+    <p>모델 칸을 바꾸는 일도 한 줄입니다. <code>init_chat_model("anthropic:claude-haiku-5-5")</code>를 <code>init_chat_model("openai:gpt-5-mini")</code>로 바꾸면 나머지 체인은 그대로 돕니다. 로컬에서 Ollama를 쓰면 <code>"ollama:…"</code>로 바꿉니다.</p>
+  </section>
+
+  <section>
+    <h2>대화 기억은 어디에 두나요?</h2>
+    <p class="rw-ans">LangGraph의 checkpointer에 대화방 번호별로 저장합니다.</p>
+    <figure data-figure>
+      <div class="ml">
+        <div class="ml-call" data-label="대화방 s1 · 두 번째 질문">
+          <div class="ml-row"><b class="ck-t ck-blue">user</b>내 이름은 민지야. 주문번호는 B-207.</div>
+          <div class="ml-row"><b class="ck-t ck-green">assistant</b>민지님, 주문번호 B-207 확인했습니다.</div>
+          <div class="ml-row new"><b class="ck-t ck-blue">user</b>내 주문번호가 뭐였지?</div>
+          <div class="ml-out"><i>응답</i>B-207입니다.</div>
+        </div>
+        <div class="ml-call" data-label="대화방 s2 · 첫 질문">
+          <div class="ml-row new"><b class="ck-t ck-blue">user</b>내 주문번호가 뭐였지?</div>
+          <div class="ml-out err"><i>응답</i>이전 대화를 볼 수 없어서 알 수 없습니다.</div>
+        </div>
+      </div>
+      <figcaption>같은 대화방 번호로 부르면 저장해 둔 메시지가 함께 실려 갑니다. 다른 번호면 빈 목록에서 시작합니다.</figcaption>
+    </figure>
+    <p>LLM은 지난 대화를 기억하지 못합니다. 부를 때마다 지금까지의 메시지 목록을 통째로 보내야 이어서 답합니다. LangGraph에서는 그래프를 컴파일할 때 <strong>checkpointer</strong>를 붙이고 부를 때 대화방 번호를 줍니다. checkpointer가 번호별로 메시지 목록을 저장했다가 다음 호출에 다시 넣어 줍니다.</p>
+    <p>예전 LangChain 입문서에 나오는 <code>RunnableWithMessageHistory</code>는 langchain-core 1.8에서도 사용 중단 경고가 납니다. 새 코드는 checkpointer로 짭니다. 개발할 때는 메모리에 두는 <code>InMemorySaver</code>, 서비스에서는 SQLite나 Postgres에 두는 checkpointer를 씁니다.</p>
+  </section>
+
+  <section>
+    <h2>RAG는 어떤 순서로 도나요?</h2>
+    <p class="rw-ans">문서를 읽어 잘게 나눈 뒤 질문과 가까운 조각을 찾아 프롬프트에 넣습니다.</p>
+    <figure data-figure>
+      <div class="bk">
+        <div class="bk-row"><span>① 읽기</span><div class="bk-bar"><i class="c" style="--f: 100">환불 규정.txt 전체</i></div></div>
+        <div class="bk-row"><span>② 나누기</span><div class="bk-bar"><i class="c" style="--f: 25">조각 1</i><i class="c" style="--f: 25">조각 2</i><i class="c" style="--f: 25">조각 3</i><i class="c" style="--f: 25">조각 4</i></div></div>
+        <div class="bk-row"><span>③ 찾기</span><div class="bk-bar"><i class="free" style="--f: 25">조각 1</i><i class="n" style="--f: 25">조각 2</i><i class="free" style="--f: 25">조각 3</i><i class="n" style="--f: 25">조각 4</i></div></div>
+        <div class="bk-row"><span>④ 답하기</span><div class="bk-bar"><i class="n" style="--f: 50">조각 2 + 4 근거</i><i class="c" style="--f: 50">질문 → LLM</i></div></div>
+      </div>
+      <figcaption>"반품 배송비 얼마예요?"라는 질문에 조각 2와 4가 뽑혀 근거로 들어갑니다. 근거에 없으면 "문서에 없습니다"라고 답하게 지시합니다.</figcaption>
+    </figure>
+    <p><strong>RAG</strong>(Retrieval-Augmented Generation)는 LLM이 모르는 우리 회사 문서를 찾아서 질문과 함께 넣어 주는 방법입니다. 문서를 그대로 다 넣으면 길고 비싸서 <strong>청크</strong>라고 부르는 작은 조각으로 나누고 질문과 가까운 조각만 고릅니다. LangChain에는 이 네 단계마다 부품이 있습니다(문서 로더, 텍스트 분할기, 검색기, 프롬프트).</p>
+    <p>가까운 조각을 고르는 방법은 두 가지입니다. 뜻이 비슷한 조각을 찾는 임베딩 검색과 단어가 겹치는 조각을 찾는 <strong>BM25</strong> 검색입니다. BM25는 모델 없이 돌아서 연습하기 좋지만 한국어에서는 조사가 걸림돌입니다. "배송비는"과 "배송비"를 다른 단어로 보기 때문입니다. 그래서 띄어쓰기를 지우고 두 글자씩 잘라 비교하면 훨씬 잘 맞습니다.</p>
+    <p>실제 서비스는 임베딩 검색과 BM25를 섞어 쓰는 경우가 많습니다. 형태소 분석기로 조사를 떼어 내는 방법도 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>LangGraph로 검증과 재시도를 그리면 어떻게 되나요?</h2>
+    <p class="rw-ans">검증 노드 뒤에 조건 엣지를 두고 실패하면 보고서 노드로 되돌립니다. 되돌리는 횟수는 직접 셉니다.</p>
+    <figure data-figure>
+      <svg class="gr" viewBox="0 0 560 300" role="img" aria-label="검증 실패 시 보고서 쓰기로 되돌아가는 그래프">
+        <defs><marker id="gr-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+        <rect class="gr-term" x="20" y="40" width="80" height="40" rx="20"/><text class="gr-t" x="60" y="65">시작</text>
+        <rect class="gr-node" x="130" y="32" width="130" height="56" rx="12"/><text class="gr-t b" x="195" y="58">통계 계산</text><text class="gr-t s" x="195" y="77">statistics</text>
+        <rect class="gr-node on" x="300" y="32" width="130" height="56" rx="12"/><text class="gr-t b" x="365" y="58">보고서 쓰기</text><text class="gr-t s" x="365" y="77">write_report</text>
+        <rect class="gr-node warn" x="300" y="170" width="130" height="56" rx="12"/><text class="gr-t b" x="365" y="196">숫자 검증</text><text class="gr-t s" x="365" y="215">validate</text>
+        <rect class="gr-term" x="470" y="178" width="80" height="40" rx="20"/><text class="gr-t" x="510" y="203">끝</text>
+        <path class="gr-e" d="M102 60 L124 60" marker-end="url(#gr-b)"/>
+        <path class="gr-e" d="M262 60 L294 60" marker-end="url(#gr-b)"/>
+        <path class="gr-e" d="M380 92 L380 164" marker-end="url(#gr-b)"/>
+        <path class="gr-e dash" d="M300 196 C 240 190, 240 110, 330 94" marker-end="url(#gr-b)"/><text class="gr-t s" x="232" y="150" style="text-anchor: end">틀림 · 2번까지</text>
+        <path class="gr-e" d="M432 198 L464 198" marker-end="url(#gr-b)"/><text class="gr-t s" x="448" y="260">맞음 또는 3번째</text>
+      </svg>
+      <figcaption>점선이 조건 엣지입니다. route 함수가 상태의 ok와 retry를 보고 다시 쓸지 끝낼지 고릅니다.</figcaption>
+    </figure>
+    <p><strong>상태</strong>(State)는 노드들이 함께 보는 딕셔너리입니다. <strong>노드</strong>(Node)는 상태를 받아 바꿀 칸만 돌려주는 함수입니다. <strong>엣지</strong>(Edge)는 다음에 갈 노드입니다. 조건 엣지는 함수가 돌려준 이름을 보고 갈 곳을 고릅니다.</p>
+    <p>LLM이 보고서에 숫자를 잘못 옮긴 상황을 흉내 내 첫 시도에 일부러 틀린 숫자를 쓰게 했습니다. 실제로 돌리면 검증 실패 → 다시 쓰기 → 통과 순서가 찍힙니다.</p>
+    <figure data-figure>
+      <div class="rs">
+        <div class="rs-c"><b>app.stream(stream_mode="updates") 실제 출력</b><div class="rs-j">{'statistics': {'change': {'형광펜': -31.7, '노트': -4.7}, 'retry': 0}}
+{'write_report': {'report': '- 형광펜: -36.7%\n- 노트: -9.7%'}}   ← 일부러 틀림
+{'validate': {'ok': False, 'retry': 1}}
+{'write_report': {'report': '- 형광펜: -31.7%\n- 노트: -4.7%'}}
+{'validate': {'ok': True, 'retry': 1}}</div></div>
+      </div>
+      <figcaption>stream_mode="updates"는 노드가 끝날 때마다 그 노드가 바꾼 칸만 보여 줍니다.</figcaption>
+    </figure>
+    <p>여기서 놓치기 쉬운 점이 있습니다. 예전 LangGraph는 한 번 실행에서 노드를 25번 넘게 지나면 멈췄습니다. 설치해 확인한 langgraph 1.2.24에서는 이 기본 상한(<code>recursion_limit</code>)이 10007입니다. <mark>검증이 계속 실패하면 사실상 끝나지 않으니 재시도 횟수는 상태에 직접 세야 합니다.</mark></p>
+  </section>
+
+  <section>
+    <h2>사람 승인을 받으려면 어떻게 멈추나요?</h2>
+    <p class="rw-ans">노드 안에서 <code>interrupt()</code>를 부르면 실행이 멈춥니다. 같은 대화방 번호로 답을 넣으면 멈춘 곳에서 이어 갑니다.</p>
+    <figure data-figure>
+      <div class="sq two">
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>나</b><small>승인하는 사람</small></div>
+        <div class="rw-actor new"><svg aria-hidden="true"><use href="#i-git-branch"/></svg><b>그래프</b><small>checkpointer 붙음</small></div>
+        <div class="sq-m c12 l"><span class="rw-msg ask"><i>interrupt</i>이 요약을 저장할까요? "형광펜이 31.7% 줄었습니다."</span><span class="sq-arr"></span></div>
+        <span class="sq-act off"><svg aria-hidden="true"><use href="#i-timer"/></svg>상태를 저장하고 멈춤 · 다음 노드 approval</span>
+        <div class="sq-m c12 r"><span class="rw-msg"><i>Command(resume="y")</i>y</span><span class="sq-arr"></span></div>
+        <span class="sq-act"><svg aria-hidden="true"><use href="#i-file-check"/></svg>approval부터 이어서 저장 실행</span>
+      </div>
+      <figcaption>멈춘 동안 서버가 꺼져도 저장된 상태에서 이어 갈 수 있습니다. 실제 출력에서 멈춘 뒤의 다음 노드는 ('approval',)이었습니다.</figcaption>
+    </figure>
+    <p><code>interrupt()</code>는 넘긴 값(질문과 요약)을 바깥으로 내보내고 그래프를 멈춥니다. 바깥 코드는 이 값을 화면에 띄우고 사람의 답을 받아 <code>Command(resume=답)</code>으로 그래프를 다시 부릅니다. 그러면 <code>interrupt()</code>가 그 답을 돌려주며 노드가 이어서 돕니다.</p>
+    <p>멈춘 곳을 기억하려면 checkpointer와 대화방 번호가 꼭 있어야 합니다. 없으면 이어 갈 상태가 없습니다. <strong class="hl">승인 전에는 저장·발송 같은 실행을 하지 않는 것이 원칙입니다.</strong> 그래서 승인 노드를 실행 노드 바로 앞에 둡니다.</p>
+  </section>
+
+  <section>
+    <h2>SDK로 직접 짤 때와 비교하면 무엇이 줄어드나요?</h2>
+    <p class="rw-ans">반복·갈림길·멈춤·기억을 직접 짜는 코드가 줄어듭니다. 무엇을 검증하고 어디서 멈출지는 여전히 내가 정합니다.</p>
+    <table>
+      <thead><tr><th>하고 싶은 일</th><th>LangChain · LangGraph</th><th>Claude Agent SDK</th><th>OpenAI Agents SDK</th></tr></thead>
+      <tbody>
+        <tr><td>도구를 쓰는 Agent</td><td><code>create_agent(model, tools)</code></td><td><code>query()</code> + MCP 도구</td><td><code>Agent</code> + <code>Runner.run()</code></td></tr>
+        <tr><td>호출 횟수 제한</td><td><code>ModelCallLimitMiddleware</code>, <code>ToolCallLimitMiddleware</code></td><td><code class="ck ck-orange">max_turns</code>, <code>max_budget_usd</code></td><td><code>max_turns</code></td></tr>
+        <tr><td>실행 전 사람 승인</td><td><code>HumanInTheLoopMiddleware</code>, <code>interrupt()</code></td><td><code>can_use_tool</code></td><td><code>needs_approval</code></td></tr>
+        <tr><td>개인정보 가리기</td><td><code>PIIMiddleware</code></td><td><code>PostToolUse</code> 훅</td><td>output guardrail</td></tr>
+        <tr><td>대화 기억</td><td>checkpointer + <code>thread_id</code></td><td><code>resume=session_id</code></td><td><code>SQLiteSession</code></td></tr>
+        <tr><td>정해진 흐름</td><td><code>StateGraph</code> 노드·엣지</td><td>직접 짠 Python</td><td>직접 짠 Python</td></tr>
+      </tbody>
+    </table>
+    <p>단순한 일은 SDK 한 번 호출로 충분합니다. 단계가 많고 갈림길·재시도·승인이 섞이면 LangGraph로 그리는 편이 읽고 고치기 쉽습니다. 어느 쪽이든 숫자가 맞는지 보는 기준과 승인을 받을 곳은 프레임워크가 정해 주지 않습니다.</p>
+    <p>원래 강의는 API 키 없이 실습하려고 Claude 구독으로 도는 SDK를 LangChain 모델 모양으로 감싸 썼습니다. 혼자 연습하기에는 좋지만 그 래퍼는 도구 호출(<code>bind_tools</code>)을 지원하지 않습니다. 서비스 코드라면 <code>langchain-anthropic</code>이나 <code>langchain-openai</code>를 API 키로 씁니다.</p>
+  </section>
+
+  <section>
+    <h2>코드로 쓰면 어떻게 되나요?</h2>
+    <p class="rw-ans">상태를 정하고 노드를 더한 뒤 엣지와 조건 엣지로 이어 컴파일합니다.</p>
+    <div class="cd">
+<pre data-title="report_graph.py" data-hl="8,28,33,45"><code class="language-python">from typing import TypedDict
+from langgraph.graph import END, START, StateGraph
+
+ROWS = [("2026-09", "형광펜", 820_000), ("2026-10", "형광펜", 560_000),
+        ("2026-09", "노트", 640_000), ("2026-10", "노트", 610_000)]
+
+# ① 상태: 노드들이 함께 보는 칸
+class State(TypedDict, total=False):
+    change: dict
+    report: str
+    ok: bool
+    retry: int
+
+def statistics(state: State):
+    by = {}
+    for month, item, revenue in ROWS:
+        by.setdefault(item, {})[month] = revenue
+    change = {i: round((m["2026-10"] - m["2026-09"]) / m["2026-09"] * 100, 1)
+              for i, m in by.items()}
+    return {"change": change, "retry": 0}
+
+def write_report(state: State):              # 실제로는 여기서 LLM을 부른다
+    wrong = state["retry"] == 0                # 첫 시도는 일부러 틀린 숫자
+    return {"report": "\n".join(f"- {i}: {v - 5 if wrong else v}%"
+                                for i, v in state["change"].items())}
+
+# ② 검증은 계산값과 대조하는 코드
+def validate(state: State):
+    ok = all(f"{i}: {v}%" in state["report"] for i, v in state["change"].items())
+    return {"ok": ok, "retry": state["retry"] + (0 if ok else 1)}
+
+# ③ 조건 엣지: 통과했거나 세 번째 실패면 끝
+def route(state: State) -> str:
+    return "done" if state["ok"] or state["retry"] > 2 else "retry"
+
+g = StateGraph(State)
+for name, fn in [("statistics", statistics), ("write_report", write_report),
+                 ("validate", validate)]:
+    g.add_node(name, fn)
+g.add_edge(START, "statistics")
+g.add_edge("statistics", "write_report")
+g.add_edge("write_report", "validate")
+g.add_conditional_edges("validate", route, {"retry": "write_report", "done": END})
+# ④ 노드가 끝날 때마다 바뀐 칸만 받는다
+for update in g.compile().stream({}, stream_mode="updates"):
+    print(update)</code></pre>
+<ol class="pg-code-notes">
+  <li><code>total=False</code>라서 모든 칸을 처음부터 채울 필요가 없습니다. 노드가 돌려준 칸만 상태에 덮어씁니다.</li>
+  <li>검증은 LLM에게 "검토해 봐"라고 시키지 않고 계산값과 글을 대조합니다. 틀리면 <code>retry</code>를 하나 올립니다.</li>
+  <li>재시도 상한을 상태로 셉니다. 이 조건을 지우고 검증이 계속 실패하면 그래프가 멈추지 않습니다.</li>
+  <li>사람 승인을 넣으려면 <code>validate</code>와 저장 노드 사이에 <code>interrupt()</code>를 부르는 노드를 두고 <code>compile(checkpointer=InMemorySaver())</code>로 컴파일합니다.</li>
+</ol>
+    </div>
+    <p class="after">코드는 <code>langgraph</code> 1.2.24, <code>langchain-core</code> 1.8.5, <code>langchain</code> 1.5.2 기준이고 위 출력은 이 코드를 그대로 돌린 결과입니다. <code>print(g.compile().get_graph().draw_mermaid())</code>를 덧붙이면 그래프를 Mermaid 글로 받아 그림으로 볼 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>참고 자료</h2>
+    <ul class="rw-refs">
+      <li><a href="https://project404.co.kr/materials/ai-agent-8h/agent-langgraph-taste">프로젝트 404, LangChain · LangGraph 맛보기 (강의 자료 2강)</a></li>
+      <li><a href="https://project404.co.kr/materials/ai-agent-8h/agent-langchain-core">프로젝트 404, LangChain 핵심 축약 (강의 자료 7강)</a></li>
+      <li><a href="https://docs.langchain.com/oss/python/langgraph/graph-api">LangGraph 공식 문서, Graph API</a></li>
+      <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph 공식 문서, Interrupts</a></li>
+      <li><a href="https://docs.langchain.com/oss/python/langchain/middleware/built-in">LangChain 공식 문서, Built-in middleware</a></li>
+    </ul>
+  </section>
+</div>
