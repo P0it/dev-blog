@@ -25,6 +25,7 @@ const file = (slug) => join(POSTS, `${slug}.html`);
 const SERIES = {
   "agent-basics": { name: "AI Agent, 기초부터 하나씩", plan: "docs/series/agent-basics.md" },
   "agent-at-work": { name: "Agent를 일하게 만들기", plan: "docs/series/agent-at-work.md" },
+  "agent-sdk-handson": { name: "Agent SDK로 직접 만들어 보기", plan: "docs/series/agent-sdk-handson.md" },
 };
 
 const seriesSlugs = () => readdirSync(POSTS).filter((f) => f.endsWith(".html"))
