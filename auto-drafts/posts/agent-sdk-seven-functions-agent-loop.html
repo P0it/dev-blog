@@ -1,12 +1,12 @@
 ---
 title: 챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요?
 slug: agent-sdk-seven-functions-agent-loop
-excerpt: "매출을 분석해서 보고서를 메일로 보내 줘"라고 하면 챗봇은 답을 하고 끝나지만 Agent는 조회·계산·발송까지 갑니다. 그 차이를 만드는 반복문(Agent Loop)과 Agent가 갖출 일곱 가지 기능, 그리고 Claude Agent SDK로 짠 첫 Agent 40줄을 봅니다.
+excerpt: "10월 매출이 9월보다 얼마나 줄었어?"라고 물으면 챗봇은 장부를 볼 수 없어서 되묻고 끝납니다. Agent는 장부를 조회하고 결과를 보고 다음 할 일을 고르며 답이 나올 때까지 반복합니다. 그 반복(Agent Loop)이 어떻게 돌고 언제 멈추는지, Claude Agent SDK로 짠 첫 Agent를 실제로 돌린 출력과 함께 봅니다.
 tags: [AI Agent, Claude Agent SDK, Agent Loop, Python]
 category: ai
 series: agent-sdk-handson
 series_order: 1
-cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/agent-sdk-seven-functions-agent-loop-mx2v7pvj.jpg
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/agent-sdk-seven-functions-agent-loop-mx2yzgle.jpg
 ---
 <!-- page -->
 <!-- Agent SDK로 직접 만들어 보기 1편 — 계획 docs/series/agent-sdk-handson.md, 절차 /basics -->
@@ -175,6 +175,86 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
 .post-page .gr .gr-t.b { font-weight: 700; font-size: 15px; }
 .post-page .gr .gr-t.s { font-size: 12.5px; fill: var(--fg-neutral); }
 .post-page .gr .gr-t.l { text-anchor: start; }
+/* 노선도 — 순서가 정해진 흐름을 상자 대신 굵은 선과 역으로(POSTING 5-9, 2026-11-30 "상자 흐름도는 AI 슬롭"). LLM 역만 초록, 조건부 갈래는 회색 점선 */
+.post-page .gr .ln { fill: none; stroke: var(--fg-strong); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.post-page .gr .ln.opt { stroke: var(--fg-alternative); stroke-width: 3; stroke-dasharray: 7 6; }
+.post-page .gr .stn { fill: var(--bg-base); stroke: var(--fg-strong); stroke-width: 3; }
+.post-page .gr .stn.on { fill: var(--bg-primary-tint); stroke: var(--fg-primary-strong); stroke-width: 3.5; }
+.post-page .gr .gr-ic { color: var(--fg-neutral); }
+.post-page .gr .gr-ic.on { color: var(--fg-primary-strong); }
+.post-page .gr .gr-t.pen { fill: #d4553f; font-weight: 600; }
+.post-page .gr .stn.miss { stroke: #d4553f; stroke-dasharray: 4 3; }
+.post-page .gr .stn.dim { opacity: 0.3; }
+.post-page .gr .nb { fill: var(--fg-strong); }
+.post-page .gr .nb-t { fill: var(--bg-base); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
+.post-page .bk-key span { display: inline-flex; align-items: center; gap: 5px; }
+.post-page .bk-key span svg { flex: none; width: 15px; height: 15px; color: var(--fg-neutral); }
+.post-page .rw p.bk-key { margin: 0 0 22px; }
+.post-page .sp-set > .gr { max-width: none; }
+/* 비교 구역 — 워크플로는 회색 테두리, Agent 는 세로 줄 그림과 같은 초록 바탕. 칸 사이는 점선 세로 구분선 */
+.post-page .sp-set.panel { padding: 18px 16px 10px; border: 1px solid var(--line-normal); border-radius: 14px; }
+.post-page .sp-set.panel.agent { border-color: transparent; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sp-set.panel.agent > b { color: var(--fg-primary-strong); }
+.post-page .gr .gr-div { stroke: var(--line-normal); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.post-page .gr .gr-t.dimt { opacity: 0.4; }
+/* 원문에 펜 메모 — 실물(영수증 등) 위에 빨간 밑줄·동그라미, 옆에 메모(POSTING 5-9 펜 메모 규칙) */
+.post-page .rc { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px 30px; align-items: center; }
+.post-page .rc-paper { padding: 18px 18px 20px; background: #fffdf4 linear-gradient(100deg, transparent 47%, rgb(0 0 0 / 0.04) 50%, transparent 53%); color: #2a2a2a; font-family: var(--font-mono); font-size: 13px; line-height: 1.8; transform: rotate(-1.5deg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 8px 20px rgb(0 0 0 / 0.07); }
+.post-page .rc-paper b { display: block; margin-bottom: 4px; text-align: center; font-size: 14px; }
+.post-page .rc-paper hr { margin: 8px 0; border: 0; border-top: 1px dashed #b5b5b5; }
+.post-page .rc-paper p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.post-page .rc-paper u { text-decoration: underline 2px #d4553f; text-underline-offset: 4px; }
+.post-page .rc-paper em { font-style: normal; font-weight: 700; padding: 0 6px; border: 2px solid #d4553f; border-radius: 50%; }
+.post-page .rc-notes { display: grid; gap: 20px; }
+.post-page .rc-note { font-size: 15.5px; font-weight: 600; line-height: 1.6; color: #d4553f; }
+.post-page .rc-note span { display: block; font-size: 14px; font-weight: 500; color: var(--fg-neutral); }
+/* 이름표 글자 뒤로 세로 줄이 지나가지 않게 글자에만 바탕을 깐다(칸 전체에 깔면 Agent 바탕 모서리가 일그러진다, 2026-11-30) */
+.post-page .sq .rw-actor b, .post-page .sq .rw-actor small { padding: 0 6px; border-radius: 4px; background: var(--bg-base); }
+.post-page .sq.agent .rw-actor:nth-child(n+2) b, .post-page .sq.agent .rw-actor:nth-child(n+2) small { background: linear-gradient(color-mix(in srgb, var(--fg-primary-strong) 7%, transparent), color-mix(in srgb, var(--fg-primary-strong) 7%, transparent)), var(--bg-base); }
+/* 글 칸 머리: 누가 → 누구 · 무엇 */
+.post-page .rw-msg i b { font-weight: 700; color: var(--fg-strong); }
+/* 도장 찍힌 영수증 — 같은 입력을 여러 번 처리한 순서를 도장 번호로 보인다(2026-11-30 처리 기록 줄이 "행과 열 같고 방향을 모르겠다"는 지적으로 바꿈) */
+.post-page .sp { display: grid; gap: 34px; }
+.post-page .sp-set > b { display: block; margin-bottom: 16px; font-size: 14.5px; font-weight: 700; color: var(--fg-strong); }
+.post-page .sp-set > b small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--fg-neutral); }
+.post-page .sp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.post-page .sp-slip { padding: 12px 8px 14px; background: #fffdf4; color: #2a2a2a; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 6px 14px rgb(0 0 0 / 0.06); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; text-align: center; transform: rotate(-1deg); }
+.post-page .sp-slip:nth-child(2) { transform: rotate(0.8deg); }
+.post-page .sp-slip:nth-child(3) { transform: rotate(-0.4deg); }
+.post-page .sp-slip > p { margin: 2px 0 10px; font-size: 16px; font-weight: 700; }
+.post-page .sp-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; padding-top: 12px; border-top: 1px dashed #b5b5b5; }
+.post-page .sp-m { --sp: #1d7a5f; position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--sp); border-radius: 50%; color: var(--sp); font-family: var(--font-sans); font-size: 10.5px; font-weight: 700; line-height: 1.15; transform: rotate(-8deg); }
+.post-page .sp-m::after { content: attr(data-n); position: absolute; top: -8px; right: -8px; width: 19px; height: 19px; border-radius: 50%; background: #2a2a2a; color: #fff; font-size: 11px; line-height: 19px; transform: rotate(8deg); }
+.post-page .sp-m.miss { --sp: #d4553f; border-style: dashed; }
+.post-page .sp-m.miss::after { content: none; }
+.post-page .sp-pen { margin: 20px 0 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: #d4553f; }
+@media (max-width: 480px) {
+  .post-page .sp-row { gap: 10px; }
+  .post-page .sp-slip { padding: 10px 6px 12px; }
+  .post-page .sp-slip > p { font-size: 14px; }
+  .post-page .sp-m { width: 40px; height: 40px; font-size: 10.5px; }
+}
+/* 가중치 칸과 프롬프트 종이 — 무엇이 바뀌나(바뀐 칸은 노랑, 덧붙인 칸은 초록) */
+.post-page .gr .cell { fill: var(--bg-subtle); stroke: var(--line-normal); stroke-width: 1; }
+.post-page .gr .cell.chg { fill: color-mix(in srgb, #ffcc00 50%, transparent); stroke: #c9a200; }
+.post-page .gr .cell.add { fill: color-mix(in srgb, var(--fg-primary-strong) 28%, transparent); stroke: var(--fg-primary-strong); }
+.post-page .gr .slip { fill: #fffdf4; stroke: #c9c4b4; }
+.post-page .gr .slip-l { fill: #d6d1c2; }
+.post-page .gr .slip-l.chg { fill: #f2c200; }
+.post-page .gr .ans-chip { fill: var(--bg-base); stroke: #d4553f; stroke-width: 2; }
+/* 이정표 — 상황마다 갈 길(실물 은유) */
+.post-page .gr .pole { fill: var(--fg-strong); }
+.post-page .gr .sign { fill: var(--bg-base); stroke: var(--fg-strong); stroke-width: 2; }
+/* 실사 사진 줄 — 저작권 자유 사진(CC BY 등)을 같은 칸에 나란히, 아래 출처 한 줄(2026-11-30 "진짜 실사가 있으면 더 좋다") */
+.post-page .ph { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 12px; }
+.post-page .ph-i img { display: block; width: 100%; height: 200px; object-fit: contain; border-radius: 8px; background: var(--bg-subtle); }
+.post-page .ph-i span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; text-align: center; color: var(--fg-neutral); }
+@media (max-width: 560px) {
+  .post-page .ph { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .post-page .ph-i img { height: 150px; }
+  .post-page .rc { grid-template-columns: minmax(0, 1fr); }
+  .post-page .rc-paper { max-width: 270px; }
+}
 @media (max-width: 480px) {
   .post-page .gr .gr-t { font-size: 20px; } .post-page .gr .gr-t.b { font-size: 21px; } .post-page .gr .gr-t.s { font-size: 17px; }
   .post-page .rw table { font-size: 13.5px; }
@@ -193,259 +273,250 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
 <svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
 <symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></g></symbol>
 <symbol id="i-database" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></g></symbol>
-<symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /> <rect x="2" y="4" width="20" height="16" rx="2" /></g></symbol>
+<symbol id="i-message-square-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /> <path d="M7 11h10" /> <path d="M7 15h6" /> <path d="M7 7h8" /></g></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /> <circle cx="12" cy="7" r="4" /></g></symbol>
 <symbol id="i-user-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15H6a4 4 0 0 0-4 4v2" /> <path d="m14.305 16.53.923-.382" /> <path d="m15.228 13.852-.923-.383" /> <path d="m16.852 12.228-.383-.923" /> <path d="m16.852 17.772-.383.924" /> <path d="m19.148 12.228.383-.923" /> <path d="m19.53 18.696-.382-.924" /> <path d="m20.772 13.852.924-.383" /> <path d="m20.772 16.148.924.383" /> <circle cx="18" cy="15" r="3" /> <circle cx="9" cy="7" r="4" /></g></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></g></symbol>
 </defs></svg>
 
 <div class="rw">
   <h1>챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요?</h1>
-  <p class="rw-lead">작은 문구점을 하는 친구가 AI에게 이렇게 부탁했다고 해 보겠습니다. "이번 달 매출을 분석해서 지난달보다 줄어든 상품을 찾고 보고서를 메일로 보내 줘." 챗봇은 "매출 데이터를 붙여 주시면 분석해 드릴게요"라고 답하거나 그럴듯한 숫자를 지어냅니다. Agent는 장부를 조회하고 계산하고 보고서를 써서 메일까지 보냅니다. 둘은 무엇이 다를까요? 그리고 그 차이를 코드로 짜면 어떤 모양이 될까요?</p>
+  <p class="rw-lead">친구가 작은 문구점을 합니다. 매출은 계산대 컴퓨터의 장부 프로그램에 쌓입니다. 장부를 열어 보면 9월 매출은 420만 원, 10월은 315만 원입니다. 친구가 AI 챗봇에게 묻습니다. "10월 매출이 9월보다 몇 % 줄었어?" 챗봇은 "매출 데이터를 알려 주시면 계산해 드릴게요"라고 답하고 끝납니다. 같은 질문을 Agent에게 하면 Agent는 장부를 직접 조회해서 25% 줄었다고 답합니다. 둘은 무엇이 다를까요? Agent는 어떻게 답이 나올 때까지 일을 이어 갈까요?</p>
 
   <section>
-    <h2>챗봇과 Agent는 무엇이 다른가요?</h2>
-    <p class="rw-ans">챗봇은 질문에 답하면 끝나고 Agent는 목표에 닿을 때까지 판단하고 행동합니다.</p>
+    <h2>챗봇은 왜 장부를 보지 못하나요?</h2>
+    <p class="rw-ans">챗봇 속 LLM은 글을 읽고 글을 쓰는 일만 하기 때문입니다.</p>
+    <figure data-figure>
+      <div class="ph" style="--n: 3">
+        <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-11-30/76dbc3e2.webp" alt="문구와 장난감이 진열된 가게 안 사진" loading="lazy"><span>문구점 매장</span></div>
+        <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-11-30/a04b5842.webp" alt="붓이 빼곡히 걸린 문구 진열대 사진" loading="lazy"><span>문구 진열대</span></div>
+        <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-11-30/d7bccc1a.webp" alt="가게 계산대 안쪽의 컴퓨터와 프린터 사진" loading="lazy"><span>계산대 컴퓨터</span></div>
+      </div>
+      <figcaption>물건은 진열대에 있고 매출 숫자는 계산대 컴퓨터 안에 있습니다. 채팅 창의 LLM은 이 컴퓨터에 들어갈 방법이 없습니다.</figcaption>
+    </figure>
     <figure data-figure>
       <div class="sq two">
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>나</b></div>
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b><small>글만 씀</small></div>
-        <div class="sq-m c12 r"><span class="rw-msg">이번 달 매출 분석해서 보고서 메일로 보내 줘</span><span class="sq-arr"></span></div>
-        <div class="sq-m c12 l"><span class="rw-msg">매출 데이터를 붙여 주시면 분석해 드릴게요.</span><span class="sq-arr"></span></div>
-        <span class="sq-act off"><svg aria-hidden="true"><use href="#i-mail"/></svg>메일은 가지 않음</span>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>사장</b><small>질문함</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b><small>글을 읽고 씀</small></div>
+        <div class="sq-m c12 r"><span class="rw-msg"><i><b>사장 → LLM</b> · 질문</i>10월 매출이 9월보다 몇 % 줄었어?</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 l"><span class="rw-msg"><i><b>LLM → 사장</b> · 답</i>매출 데이터를 알려 주시면 계산해 드릴게요.</span><span class="sq-arr"></span></div>
+        <span class="sq-act off"><svg aria-hidden="true"><use href="#i-database"/></svg>아무도 장부를 열지 않음</span>
       </div>
-      <figcaption>LLM은 장부를 볼 수도, 메일을 보낼 수도 없습니다. 할 수 있는 일은 글을 쓰는 것뿐입니다.</figcaption>
+      <figcaption>질문 하나에 답 하나로 끝납니다. LLM이 숫자를 모르면 되묻거나, 더 나쁘게는 그럴듯한 숫자를 지어냅니다.</figcaption>
     </figure>
-    <p><strong>LLM</strong>(Large Language Model)은 앞의 글을 보고 이어질 글을 만드는 모델입니다. 장부 파일을 열거나 메일을 보내는 기능은 없습니다. 그래서 채팅 창에 붙은 LLM, 곧 챗봇은 질문에 답을 쓰고 끝납니다.</p>
-    <p><strong>Agent</strong>는 LLM 옆에 개발자가 짠 프로그램을 붙인 시스템입니다. 프로그램이 LLM에게 "쓸 수 있는 도구" 목록을 알려 줍니다. LLM이 도구를 부탁하면 프로그램이 대신 실행해서 결과를 돌려줍니다. 이 주고받기를 일이 끝날 때까지 되풀이합니다.</p>
+    <p><strong>LLM</strong>(Large Language Model)은 받은 글을 보고 이어질 글을 만드는 모델입니다. 파일을 열거나 다른 프로그램에 접속하는 기능은 없습니다. 그래서 채팅 창에 붙은 LLM, 곧 챗봇은 질문을 받으면 답을 한 번 쓰고 끝납니다.</p>
+    <p>장부의 숫자가 필요하면 누군가 장부를 열어 숫자를 꺼내 LLM에게 보여 줘야 합니다. 그 일을 사장이 직접 하면 챗봇입니다. 개발자가 짠 프로그램이 대신하면 Agent가 됩니다.</p>
+  </section>
+
+  <section>
+    <h2>Agent는 LLM에 무엇을 더 붙인 건가요?</h2>
+    <p class="rw-ans">LLM이 부탁할 수 있는 도구와 그 부탁을 실제로 실행하는 프로그램을 붙였습니다.</p>
+    <figure data-figure data-thumb>
+      <div class="rc">
+        <div class="rc-paper">
+          <b>도구 설명서</b>
+          <p><span>이름</span><span><u>월별 매출 조회</u></span></p>
+          <p><span>설명</span><span><u>월을 받아 그 달 매출 합계를 돌려준다</u></span></p>
+          <p><span>입력</span><span><u>월 (예: 2026-10)</u></span></p>
+          <hr>
+          <p><span>실행</span><span><em>장부 프로그램에서 그 달 합계를 꺼낸다</em></span></p>
+        </div>
+        <div class="rc-notes">
+          <p class="rc-note">밑줄 친 이름·설명·입력<span>LLM에게 보여 준다. LLM은 이것만 읽고 언제 무엇을 넣어 부를지 고른다 → LLM</span></p>
+          <p class="rc-note">동그라미 친 실행 칸<span>LLM은 보지 못한다. 부탁이 오면 프로그램이 장부를 열어 실행한다 → 프로그램</span></p>
+        </div>
+      </div>
+      <figcaption>도구 하나는 설명서와 실제로 일하는 코드 두 부분으로 되어 있습니다. LLM이 보는 쪽은 설명서뿐입니다.</figcaption>
+    </figure>
+    <p><strong>도구</strong>(tool)는 프로그램이 LLM에게 "이런 일을 시킬 수 있다"고 알려 주는 기능입니다. 이름, 설명, 입력 형식이 적힌 설명서를 질문과 함께 보내면 LLM은 필요할 때 "월별 매출 조회를 2026-10으로 불러 줘"라고 답합니다. 이렇게 LLM이 글 대신 도구 부탁을 돌려주는 기능을 <strong>Tool Calling</strong>이라고 합니다.</p>
+    <p>LLM은 부탁만 합니다. 장부를 여는 것은 프로그램입니다. 프로그램이 도구를 실행하고 그 결과를 LLM에게 다시 보여 줍니다. <strong class="hl">판단은 LLM이 하고 실행은 개발자가 짠 프로그램이 합니다.</strong> 이 프로그램과 LLM을 합친 것이 <strong>Agent</strong>입니다.</p>
   </section>
 
   <section>
     <h2>Agent는 그 일을 어떤 순서로 하나요?</h2>
-    <p class="rw-ans">판단하고 행동하고 결과를 보는 일을 반복합니다. 이 반복을 Agent Loop라고 합니다.</p>
-    <figure data-figure data-thumb>
+    <p class="rw-ans">LLM이 다음 할 일을 고르면 프로그램이 실행해서 그 결과를 다시 LLM에게 보여 줍니다. 이 일을 반복합니다.</p>
+    <figure data-figure>
       <div class="sq agent">
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>나</b></div>
-        <div class="rw-actor new"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>프로그램</b><small>개발자가 짠 코드</small></div>
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b></div>
-        <div class="sq-m c12 r"><span class="rw-msg">9월 대비 10월 매출이 몇 % 변했어?</span><span class="sq-arr"></span></div>
-        <div class="sq-m c23 r"><span class="rw-msg">같은 질문<small>함께 보내는 도구 목록: 월별 매출 조회</small></span><span class="sq-arr"></span></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>사장</b><small>질문함</small></div>
+        <div class="rw-actor new"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>프로그램</b><small>도구를 실행</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b><small>다음 할 일을 고름</small></div>
+        <div class="sq-m c12 r"><span class="rw-msg"><i><b>사장 → 프로그램</b> · 질문</i>10월 매출이 9월보다 몇 % 줄었어?</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 r"><span class="rw-msg"><i><b>프로그램 → LLM</b> · 보내는 글</i>사장의 질문<small>쓸 수 있는 도구: 월별 매출 조회</small></span><span class="sq-arr"></span></div>
         <div class="sq-round" data-label="첫 번째 반복">
-          <div class="sq-m c23 l"><span class="rw-msg ask"><i>판단</i>9월과 10월 매출을 조회해 줘</span><span class="sq-arr"></span></div>
-          <span class="sq-act"><svg aria-hidden="true"><use href="#i-database"/></svg>행동: 프로그램이 장부를 두 번 조회</span>
-          <div class="sq-m c23 r"><span class="rw-msg"><i>관찰</i>9월 4,200,000원 · 10월 3,150,000원</span><span class="sq-arr"></span></div>
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i><b>LLM → 프로그램</b> · 도구 부탁 두 개</i>월별 매출 조회 2026-09, 월별 매출 조회 2026-10</span><span class="sq-arr"></span></div>
+          <span class="sq-act"><svg aria-hidden="true"><use href="#i-database"/></svg>프로그램이 월별 매출 조회 도구를 두 번 실행</span>
+          <div class="sq-m c23 r"><span class="rw-msg"><i><b>프로그램 → LLM</b> · 도구 결과 두 개</i>9월 4,200,000원 · 10월 3,150,000원</span><span class="sq-arr"></span></div>
         </div>
-        <div class="sq-m c23 l"><span class="rw-msg ans"><i>판단</i>더 부를 도구 없음. 25% 줄었습니다.</span><span class="sq-arr"></span></div>
-        <div class="sq-m c12 l"><span class="rw-msg ans">10월 매출은 9월보다 25% 줄었습니다.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 l"><span class="rw-msg ans"><i><b>LLM → 프로그램</b> · 답</i>10월 매출은 9월보다 25% 줄었습니다.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 l"><span class="rw-msg ans"><i><b>프로그램 → 사장</b> · 답 전달</i>10월 매출은 9월보다 25% 줄었습니다.</span><span class="sq-arr"></span></div>
       </div>
-      <figcaption>초록 바탕이 Agent입니다. 실제로 돌려 보니 LLM이 첫 번째 반복에서 9월과 10월 조회를 한꺼번에 부탁했습니다.</figcaption>
+      <figcaption>초록 바탕이 Agent입니다. 실제로 돌려 보니 LLM이 첫 번째 반복에서 두 달 조회를 한꺼번에 부탁했습니다. 결과를 받은 두 번째 호출에서 도구 대신 답을 썼습니다.</figcaption>
     </figure>
-    <p>LLM이 "이 도구를 이 값으로 불러 줘"라고 답하는 단계가 <strong>판단</strong>입니다. 프로그램이 그 도구를 실제로 실행하는 단계가 <strong>행동</strong>입니다. 실행 결과를 다시 LLM에게 보여 주는 단계가 <strong>관찰</strong>(Observation)입니다. 관찰을 받은 LLM은 다음 판단을 합니다. 도구가 더 필요하면 또 부탁하고 필요 없으면 답을 씁니다.</p>
-    <p>이 반복을 <strong>Agent Loop</strong>라고 부릅니다. 반복할 때마다 무엇을 할지는 LLM이 정하므로 순서를 코드에 적어 두지 않아도 됩니다. <strong class="hl">판단은 LLM이 하고 실행은 프로그램이 합니다.</strong> 도구 결과를 보고 다음 행동을 정하는 반복 구조가 없으면 도구를 붙여도 Agent가 아닙니다.</p>
+    <p>LLM이 도구 부탁을 돌려주면 프로그램은 그 도구를 실행하고 결과를 LLM에게 다시 보냅니다. 이때 처음 질문과 앞서 주고받은 부탁·결과도 함께 보냅니다. LLM은 지난 호출을 기억하지 못해서 부를 때마다 지금까지의 대화를 처음부터 받아야 하기 때문입니다. 도구 결과를 LLM에게 보여 주는 이 단계를 <strong>관찰</strong>(Observation)이라고 합니다.</p>
+    <p>관찰을 받은 LLM은 다음 할 일을 다시 고릅니다. 도구가 더 필요하면 또 부탁하고 필요 없으면 답을 씁니다. 이 반복을 <strong>Agent Loop</strong>라고 부릅니다. 반복할 때마다 무엇을 할지는 LLM이 고르므로 개발자가 순서를 코드에 적어 두지 않습니다.</p>
+  </section>
+
+  <section>
+    <h2>도구가 실패하면 일이 멈추나요?</h2>
+    <p class="rw-ans">멈추지 않습니다. 실패도 결과로 돌려주면 LLM이 읽고 다음 행동을 고릅니다.</p>
+    <figure data-figure>
+      <div class="sq agent">
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>사장</b><small>질문함</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>프로그램</b><small>도구를 실행</small></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b><small>다음 할 일을 고름</small></div>
+        <div class="sq-m c12 r"><span class="rw-msg"><i><b>사장 → 프로그램</b> · 질문</i>11월에 20% 넘게 떨어진 품목 찾아 줘</span><span class="sq-arr"></span></div>
+        <div class="sq-round" data-label="첫 번째 반복">
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i><b>LLM → 프로그램</b> · 도구 부탁</i>하락 품목 찾기 2026-11</span><span class="sq-arr"></span></div>
+          <span class="sq-act off"><svg aria-hidden="true"><use href="#i-database"/></svg>장부에 11월이 아직 없음</span>
+          <div class="sq-m c23 r"><span class="rw-msg err"><i><b>프로그램 → LLM</b> · 실패한 도구 결과</i>오류: 장부에 없는 달입니다. 있는 달: 2026-09, 2026-10</span><span class="sq-arr"></span></div>
+        </div>
+        <div class="sq-m c23 l"><span class="rw-msg ans"><i><b>LLM → 프로그램</b> · 답</i>11월 데이터는 아직 없습니다. 가장 최근인 10월로 분석할까요?</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 l"><span class="rw-msg ans"><i><b>프로그램 → 사장</b> · 답 전달</i>11월 데이터는 아직 없습니다. 10월로 분석할까요?</span><span class="sq-arr"></span></div>
+      </div>
+      <figcaption>앞의 그림과 같은 장면에서 바뀐 곳은 도구 결과 하나입니다. 실제로 돌린 결과입니다. LLM은 숫자를 지어내지 않고 있는 달을 알려 주며 되물었습니다.</figcaption>
+    </figure>
+    <p>도구가 오류를 내며 프로그램을 멈추게 하면 반복도 끝나고 사장은 답을 못 받습니다. 대신 "실패했다"는 표시와 오류 글을 결과로 돌려주면 LLM이 그 글을 읽습니다. 오류 글에 "있는 달: 2026-09, 2026-10"처럼 고칠 방법을 적어 두면 LLM이 입력을 고쳐 다시 부르거나 사장에게 사정을 알립니다.</p>
+    <p>실패를 빈 결과로 돌려주면 안 됩니다. <mark>LLM은 빈 결과를 "데이터가 없다"로 읽고 지어낸 답을 쓸 수 있습니다.</mark> <strong class="hl">Agent가 일을 끝까지 하는 힘은 결과를 보고 다음을 고르는 반복에서 나옵니다.</strong> 도구를 한 번 부르고 결과를 그대로 넘기기만 하면 이 힘이 없습니다.</p>
   </section>
 
   <section>
     <h2>반복은 언제 멈추나요?</h2>
-    <p class="rw-ans">LLM이 도구 대신 답을 쓰면 멈춥니다. 그 전에 상한에 닿아도 멈춥니다.</p>
+    <p class="rw-ans">LLM이 도구 대신 답을 쓰면 멈춥니다. 그 전에 개발자가 정한 반복 횟수에 닿아도 멈춥니다.</p>
     <figure data-figure>
-      <div class="pb">
-        <p class="pb-in">반복 상한 <b>max_turns = 4</b> 일 때</p>
-        <div class="pb-r on"><span>조회 1번 + 답</span><i style="--w: 50%"></i><em>2번째에 끝</em></div>
-        <div class="pb-r"><span>조회 3번 + 답</span><i style="--w: 100%"></i><em>4번째에 끝</em></div>
-        <div class="pb-r"><span>조회가 계속 실패</span><i style="--w: 100%"></i><em>4번째에 중단</em></div>
-      </div>
-      <figcaption>답을 쓰는 마지막 한 번도 횟수에 들어갑니다. 상한에 닿으면 답 없이 중단 신호만 옵니다.</figcaption>
-    </figure>
-    <p>정상적으로는 LLM이 도구 대신 글로 답할 때 반복이 끝납니다. 그런데 도구가 계속 실패하거나 LLM이 같은 조회를 되풀이하면 반복이 끝나지 않을 수 있습니다. 그래서 <mark>Agent Loop에는 반드시 상한을 둡니다.</mark> Claude Agent SDK에서는 반복 횟수 상한 <code class="ck ck-orange">max_turns</code>와 추정 비용 상한 <code>max_budget_usd</code>를 줍니다.</p>
-    <p>반복이 끝나면 마지막 메시지의 <code class="ck ck-cyan">subtype</code>이 멈춘 이유를 알려 줍니다. 프로그램은 이 값을 보고 답을 쓸지 사람에게 넘길지 정합니다.</p>
-    <table>
-      <thead><tr><th><code class="ck ck-cyan">subtype</code></th><th>뜻</th><th>답 글(<code>result</code>)</th></tr></thead>
-      <tbody>
-        <tr><td><code class="ck ck-olive">success</code></td><td>LLM이 일을 마쳤다</td><td>있음</td></tr>
-        <tr><td><code>error_max_turns</code></td><td>반복 횟수 상한에 닿았다</td><td>없음</td></tr>
-        <tr><td><code>error_max_budget_usd</code></td><td>비용 상한에 닿았다</td><td>없음</td></tr>
-        <tr><td><code>error_during_execution</code></td><td>실행 중 오류(요청 취소 등)로 끊겼다</td><td>없음</td></tr>
-        <tr><td><code>error_max_structured_<wbr>output_retries</code></td><td>정해 준 형식에 맞는 답을 끝내 못 만들었다</td><td>없음</td></tr>
-      </tbody>
-    </table>
-    <p>비용 상한은 응답이 도착한 뒤에 비교합니다. 그래서 상한을 넘기는 응답 하나는 끝까지 받고 멈춥니다. 상한은 여유를 두고 잡습니다.</p>
-  </section>
-
-  <section>
-    <h2>Agent가 갖출 기능은 무엇인가요?</h2>
-    <p class="rw-ans">흔히 일곱 가지로 나눕니다. 추론, 계획, 도구 사용, 기억, 관찰, 실행, 자기 검증입니다.</p>
-    <figure data-figure>
-      <svg class="gr" viewBox="0 0 560 360" role="img" aria-label="Agent의 일곱 기능이 반복 안에서 놓이는 순서">
-        <defs><marker id="gr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-        <rect class="gr-term" x="200" y="8" width="160" height="40" rx="20"/><text class="gr-t" x="280" y="33">사용자 목표</text>
-        <rect class="gr-node on" x="180" y="78" width="200" height="56" rx="14"/><text class="gr-t b" x="280" y="102">추론 · 계획</text><text class="gr-t s" x="280" y="122">무엇을 어떤 순서로</text>
-        <rect class="gr-node" x="380" y="168" width="160" height="56" rx="14"/><text class="gr-t b" x="460" y="192">도구 사용</text><text class="gr-t s" x="460" y="212">조회 · 계산</text>
-        <rect class="gr-node" x="20" y="168" width="160" height="56" rx="14"/><text class="gr-t b" x="100" y="192">관찰</text><text class="gr-t s" x="100" y="212">결과 · 오류 확인</text>
-        <rect class="gr-node warn" x="200" y="256" width="160" height="50" rx="14"/><text class="gr-t b" x="280" y="286">자기 검증</text>
-        <rect class="gr-node" x="400" y="290" width="140" height="50" rx="14"/><text class="gr-t b" x="470" y="320">실행 · 승인</text>
-        <rect class="gr-node" x="20" y="290" width="140" height="50" rx="14"/><text class="gr-t b" x="90" y="320">기억</text>
-        <path class="gr-e" d="M280 52 L280 72" marker-end="url(#gr-a)"/>
-        <path class="gr-e" d="M384 112 C 430 120, 455 140, 460 162" marker-end="url(#gr-a)"/>
-        <path class="gr-e" d="M374 206 L188 196" marker-end="url(#gr-a)"/>
-        <path class="gr-e" d="M100 162 C 105 135, 135 118, 174 110" marker-end="url(#gr-a)"/><text class="gr-t s l" x="26" y="146">다음 판단으로</text>
-        <path class="gr-e dash" d="M280 140 L280 250" marker-end="url(#gr-a)"/><text class="gr-t s l" x="290" y="236">답이 나오면</text>
-        <path class="gr-e" d="M366 290 L394 305" marker-end="url(#gr-a)"/>
-        <path class="gr-e dash" d="M160 310 C 175 300, 185 290, 194 284" marker-end="url(#gr-a)"/>
-      </svg>
-      <figcaption>가운데 고리가 Agent Loop입니다. 검증을 통과한 결과만 실행으로 갑니다. 기억은 여러 단계가 함께 꺼내 씁니다.</figcaption>
-    </figure>
-    <p>위 그림을 문구점 보고서에 대 보면 이렇습니다. 이번 달과 지난달 매출이 필요하다고 판단하는 것이 <strong>추론</strong>(Reasoning)입니다. 조회 → 비교 → 보고서 → 발송 순서를 정하는 것이 <strong>계획</strong>(Planning)입니다. 장부를 조회하는 것이 도구 사용, 조회 결과에 빠진 달이 없는지 보는 것이 관찰입니다.</p>
-    <p>보고서의 합계와 증감률이 계산값과 맞는지 다시 보는 것이 <strong>자기 검증</strong>(Reflection)입니다. 메일을 보내는 것처럼 실제 세상을 바꾸는 일이 <strong>실행</strong>(Action)입니다. 앞에서 말한 주문 번호를 다음 대화에서도 아는 것이 <strong>기억</strong>(Memory)입니다.</p>
-    <p>모든 Agent가 일곱 가지를 다 갖출 필요는 없습니다. <mark>가장 중요한 셋은 추론, 도구 사용, 관찰입니다.</mark> 나머지는 필요할 때 붙입니다. 붙인 기능은 로그로 보이게 만듭니다. 이 시리즈의 예제 세 개가 기능을 나눠 맡습니다.</p>
-    <table>
-      <thead><tr><th>예제</th><th>중심 기능</th></tr></thead>
-      <tbody>
-        <tr><td>매출 보고서 Agent</td><td>도구 사용 · 관찰 · Agent Loop · 자기 검증 · 실행과 승인</td></tr>
-        <tr><td>고객 문의 라우터</td><td>추론(분류) · 담당 넘기기 · 기억 · 가드레일</td></tr>
-        <tr><td>Agent 여럿이 쓰는 보고서</td><td>계획 · 역할 나누기 · 동시 실행 · 다른 Agent의 검토</td></tr>
-      </tbody>
-    </table>
-  </section>
-
-  <section>
-    <h2>Agent를 만들려면 무엇이 필요한가요?</h2>
-    <p class="rw-ans">LLM 하나에 지시문, 도구, 기억, 흐름 제어, 안전장치를 붙입니다.</p>
-    <table>
-      <thead><tr><th>구성요소</th><th>하는 일</th><th>Claude Agent SDK에서</th></tr></thead>
-      <tbody>
-        <tr><td>LLM</td><td>판단과 글쓰기</td><td><code>model</code> (Claude 모델)</td></tr>
-        <tr><td>System Prompt</td><td>역할과 행동 규칙</td><td><code class="ck ck-violet">system_prompt</code></td></tr>
-        <tr><td>Tools</td><td>바깥 기능 실행</td><td><code>@tool</code> + <code>create_sdk_mcp_server</code></td></tr>
-        <tr><td>Memory</td><td>대화·작업 이력</td><td><code>resume</code> (지난 세션 이어 가기), 직접 만든 저장소</td></tr>
-        <tr><td>Knowledge</td><td>바깥 지식 검색</td><td>검색 도구 (RAG)</td></tr>
-        <tr><td>Orchestration</td><td>실행 순서와 상태</td><td><code>query()</code>의 반복, 직접 짠 Python</td></tr>
-        <tr><td>Guardrails</td><td>권한과 결과 검사</td><td><code>can_use_tool</code>, hooks, 검증 함수</td></tr>
-      </tbody>
-    </table>
-    <p><strong>System Prompt</strong>는 대화 맨 앞에 넣는 지시문입니다. "너는 문구점 매출을 분석한다. 숫자는 도구 결과만 쓴다" 같은 규칙을 적습니다. <strong>Guardrails</strong>는 LLM이 지시를 어겨도 프로그램이 막는 장치입니다. 메일을 보내기 전에 사람에게 묻는 것도 여기에 들어갑니다.</p>
-    <p>RAG와 MCP는 자주 헷갈립니다. <strong>RAG</strong>는 필요한 문서를 찾아서 LLM에게 넣어 주는 방법입니다. <strong>MCP</strong>(Model Context Protocol)는 LLM 앱과 바깥 도구를 잇는 약속입니다. 문서를 찾는 검색 기능을 MCP 도구로 만들어 붙일 수도 있습니다. Claude Agent SDK의 도구도 안에서는 MCP 서버 모양으로 붙습니다.</p>
-  </section>
-
-  <section>
-    <h2>그럼 모든 일을 Agent로 만들면 되나요?</h2>
-    <p class="rw-ans">아닙니다. 순서가 정해진 일은 워크플로로 짜고 판단이 필요한 곳만 Agent에게 맡깁니다.</p>
-    <figure data-figure>
-      <div class="cx">
-        <div class="cx-c" data-label="LLM 한 번 부르기">
-          <p>질문을 넣으면 답 글이 나옵니다. 혼자서는 아무것도 실행하지 않습니다.</p>
-          <small>예: 보고서 문장을 다듬어 줘</small>
+      <div class="sp">
+        <div class="sp-set panel agent">
+          <b>답을 쓰고 끝난 실행<small>반복 횟수는 4번까지로 정해 둠</small></b>
+          <svg class="gr" viewBox="0 0 560 136" role="img" aria-label="LLM을 두 번 부르고 두 번째에 답을 써서 끝난 실행">
+            <defs><marker id="gr-s1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+            <path class="ln opt" d="M210 56 L450 56"/>
+            <path class="ln" d="M20 56 L200 56"/>
+            <circle class="stn" cx="60" cy="56" r="19"/><svg class="gr-ic" x="50" y="46" width="20" height="20"><use href="#i-wrench"/></svg>
+            <circle class="nb" cx="76" cy="40" r="11"/><text class="nb-t" x="76" y="45" style="font-size: 14px">1</text>
+            <text class="gr-t s" x="60" y="100">도구 부탁</text>
+            <circle class="stn on" cx="180" cy="56" r="19"/><svg class="gr-ic on" x="170" y="46" width="20" height="20"><use href="#i-message-square-text"/></svg>
+            <circle class="nb" cx="196" cy="40" r="11"/><text class="nb-t" x="196" y="45" style="font-size: 14px">2</text>
+            <text class="gr-t s" x="180" y="100">답을 씀</text>
+            <circle class="stn dim" cx="300" cy="56" r="19"/><text class="gr-t s dimt" x="300" y="100">안 부름</text>
+            <circle class="stn dim" cx="420" cy="56" r="19"/><text class="gr-t s dimt" x="420" y="100">안 부름</text>
+            <text class="gr-t b" x="180" y="122">여기서 끝</text>
+          </svg>
         </div>
-        <div class="cx-c good" data-label="워크플로">
-          <p>조회 → 계산 → LLM에게 요약 → 저장. 순서를 개발자가 코드로 정합니다. 결과가 예측되고 고치기 쉽습니다.</p>
-          <small>예: 매일 밤 같은 형식의 매출 보고서</small>
-        </div>
-        <div class="cx-c" data-label="Agent">
-          <p>목표와 지금 상태를 보고 다음 행동을 LLM이 그때그때 정합니다. 유연한 대신 상한·검증·승인이 꼭 필요합니다.</p>
-          <small>예: "왜 줄었는지 찾아봐"처럼 할 일이 질문마다 다른 분석</small>
+        <div class="sp-set panel agent">
+          <b>횟수에 닿아 멈춘 실행<small>도구가 계속 실패하는 경우</small></b>
+          <svg class="gr" viewBox="0 0 560 130" role="img" aria-label="네 번 모두 도구를 부탁하다가 정해 둔 횟수에 닿아 답 없이 멈춘 실행">
+            <defs><marker id="gr-s2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+            <path class="ln" d="M20 56 L470 56" marker-end="url(#gr-s2)"/>
+            <circle class="stn" cx="60" cy="56" r="19"/><svg class="gr-ic" x="50" y="46" width="20" height="20"><use href="#i-wrench"/></svg>
+            <circle class="nb" cx="76" cy="40" r="11"/><text class="nb-t" x="76" y="45" style="font-size: 14px">1</text>
+            <text class="gr-t s" x="60" y="100">도구 부탁</text>
+            <circle class="stn" cx="180" cy="56" r="19"/><svg class="gr-ic" x="170" y="46" width="20" height="20"><use href="#i-wrench"/></svg>
+            <circle class="nb" cx="196" cy="40" r="11"/><text class="nb-t" x="196" y="45" style="font-size: 14px">2</text>
+            <text class="gr-t s" x="180" y="100">도구 부탁</text>
+            <circle class="stn" cx="300" cy="56" r="19"/><svg class="gr-ic" x="290" y="46" width="20" height="20"><use href="#i-wrench"/></svg>
+            <circle class="nb" cx="316" cy="40" r="11"/><text class="nb-t" x="316" y="45" style="font-size: 14px">3</text>
+            <text class="gr-t s" x="300" y="100">도구 부탁</text>
+            <circle class="stn miss" cx="420" cy="56" r="19"/><svg class="gr-ic" x="410" y="46" width="20" height="20"><use href="#i-wrench"/></svg>
+            <circle class="nb" cx="436" cy="40" r="11"/><text class="nb-t" x="436" y="45" style="font-size: 14px">4</text>
+            <text class="gr-t s pen" x="420" y="100">또 부탁</text>
+            <text class="gr-t s pen" x="520" y="52">중단</text><text class="gr-t s pen" x="520" y="71">답 없음</text>
+          </svg>
         </div>
       </div>
-      <figcaption>셋 중 워크플로가 가장 싸고 예측하기 쉽습니다. Agent는 할 일을 미리 정할 수 없을 때 씁니다.</figcaption>
+      <figcaption>역 하나가 LLM을 한 번 부른 것이고 숫자는 순서입니다. 답을 쓰는 마지막 호출도 횟수에 들어갑니다. 지어낸 예시입니다.</figcaption>
     </figure>
-    <p><strong>워크플로</strong>(Workflow)는 개발자가 정한 순서대로 도는 구조입니다. LLM을 부르는 칸이 들어 있어도 다음 칸을 고르는 것은 코드입니다. Agent는 다음 칸을 LLM이 고릅니다. LLM을 부를 때마다 시간과 토큰이 들고 같은 입력에도 경로가 달라질 수 있습니다.</p>
-    <p>그래서 실무에서는 섞어 씁니다. <strong class="hl">정해진 부분은 워크플로로, 판단이 필요한 부분만 Agent로 둡니다.</strong> 이 시리즈의 마지막 예제에서 같은 일을 고정 순서와 LLM 선택 두 방식으로 돌려 차이를 봅니다.</p>
-  </section>
-
-  <section>
-    <h2>SDK마다 이 기능을 무엇이라고 부르나요?</h2>
-    <p class="rw-ans">이름만 다르고 하는 일은 거의 같습니다.</p>
-    <table>
-      <thead><tr><th>기능</th><th>Claude Agent SDK</th><th>OpenAI Agents SDK</th><th>LangGraph</th></tr></thead>
-      <tbody>
-        <tr><td>도구</td><td><code>@tool</code> + <code>create_sdk_mcp_server</code></td><td><code>@function_tool</code></td><td><code>@tool</code> + <code>ToolNode</code></td></tr>
-        <tr><td>Agent Loop</td><td><code>query()</code>가 반복, <code class="ck ck-orange">max_turns</code></td><td><code>Runner.run()</code>, <code>max_turns</code>(기본 10)</td><td>노드 + 조건 엣지</td></tr>
-        <tr><td>관찰</td><td><code>ToolResultBlock</code> (실패면 <code class="ck ck-red">is_error</code>)</td><td>도구 결과 항목</td><td><code>ToolMessage</code></td></tr>
-        <tr><td>정해진 형식의 답</td><td><code>output_format</code></td><td><code>output_type</code></td><td><code>with_structured_output</code></td></tr>
-        <tr><td>승인 · 가드레일</td><td><code>can_use_tool</code>, hooks</td><td><code>needs_approval</code>, guardrails</td><td><code>interrupt()</code> + checkpointer</td></tr>
-        <tr><td>기억</td><td><code>resume=session_id</code></td><td><code>SQLiteSession</code></td><td>checkpointer + <code>thread_id</code></td></tr>
-        <tr><td>여러 Agent</td><td><code>query()</code> 여러 개, <code>agents=</code></td><td><code>handoffs</code>, <code>as_tool()</code></td><td>노드·서브그래프, <code>Send</code></td></tr>
-      </tbody>
-    </table>
-    <p>이 시리즈는 Claude Agent SDK로 코드를 짜고 섹션마다 다른 SDK의 이름을 함께 적습니다. Claude Agent SDK는 Claude Code를 라이브러리로 쓰는 SDK라 파일 읽기·명령 실행 같은 내장 도구가 기본으로 켜져 있습니다. <mark>우리 도구만 쓰게 하려면 내장 도구를 직접 꺼야 합니다.</mark></p>
+    <p>정상이라면 LLM이 도구 대신 글로 답할 때 반복이 끝납니다. 그런데 도구가 계속 실패하거나 LLM이 같은 조회를 되풀이하면 끝나지 않을 수 있습니다. 그래서 <mark>Agent Loop에는 반드시 반복 횟수의 끝을 정해 둡니다.</mark> 쓴 돈이 정해 둔 금액을 넘으면 멈추게 할 수도 있습니다.</p>
+    <p>횟수에 닿아 멈추면 답이 없습니다. 프로그램은 멈춘 이유를 보고 "답을 만들지 못했다"고 분명히 알리거나 사람에게 넘깁니다. 답을 쓰는 마지막 호출까지 횟수에 들어가므로 도구를 세 번 쓸 일이라면 횟수는 넷 이상으로 잡습니다.</p>
   </section>
 
   <section>
     <h2>코드로 쓰면 어떻게 되나요?</h2>
-    <p class="rw-ans">도구를 만들어 MCP 서버로 묶은 뒤 <code>query()</code>를 부르면 반복은 SDK가 돌립니다.</p>
+    <p class="rw-ans">도구를 만들어 옵션에 넣고 질문을 보내면 반복은 SDK가 대신 돌립니다.</p>
+    <p>앞의 도구 설명서가 아래 <code>@tool</code> 줄입니다. "실행" 칸은 그 아래 <code>monthly_sales</code> 함수 몸체입니다. Agent Loop 그림의 반복은 <code>query()</code> 안에서 돌며 반복이 메시지로 하나씩 흘러나옵니다.</p>
     <div class="cd">
-<pre data-title="first_agent.py" data-hl="9,18,25,27,33"><code class="language-python">import asyncio
-from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, ResultMessage,
-                              TextBlock, ToolResultBlock, ToolUseBlock, UserMessage,
-                              create_sdk_mcp_server, query, tool)
+<pre data-title="first_agent.py" data-hl="9,20,24,30"><code class="language-python">import asyncio
+from claude_agent_sdk import ClaudeAgentOptions, create_sdk_mcp_server, query, tool
+from claude_agent_sdk import (AssistantMessage, ResultMessage, TextBlock,
+                              ToolResultBlock, ToolUseBlock, UserMessage)
 
 SALES = {"2026-09": 4_200_000, "2026-10": 3_150_000}
 
-# ① 도구: 이름, 설명, 입력 형식
-@tool("monthly_sales", "월(YYYY-MM)의 매출 합계를 돌려준다", {"month": str})
+# ① 도구 설명서(이름·설명·입력)와 실행할 코드
+@tool("monthly_sales", "월(YYYY-MM)을 받아 그 달 매출 합계를 돌려준다", {"month": str})
 async def monthly_sales(args):
     m = args["month"]
     if m not in SALES:
-        return {"content": [{"type": "text", "text": f"{m} 없음. 가능한 월: {', '.join(SALES)}"}],
+        return {"content": [{"type": "text", "text": f"오류: 장부에 없는 달입니다. 있는 달: {', '.join(SALES)}"}],
                 "is_error": True}
     return {"content": [{"type": "text", "text": f"{m} 매출 {SALES[m]:,}원"}]}
 
-# ② 도구를 같은 프로세스 안의 MCP 서버로 묶는다
-shop = create_sdk_mcp_server("shop", tools=[monthly_sales])
-
 options = ClaudeAgentOptions(
     system_prompt="너는 문구점 매출을 분석한다. 숫자는 도구 결과만 쓴다.",
-    mcp_servers={"shop": shop},
+    # ② 도구를 이 프로그램 안의 MCP 서버로 묶어 넘긴다
+    mcp_servers={"shop": create_sdk_mcp_server("shop", tools=[monthly_sales])},
     allowed_tools=["mcp__shop__monthly_sales"],
-    # ③ 내장 도구와 내 PC 의 Claude Code 설정을 끈다
     tools=[], setting_sources=[],
-    # ④ 반복 상한
+    # ③ 반복 횟수의 끝
     max_turns=4, model="haiku",
 )
 
 async def main():
-    async for msg in query(prompt="9월 대비 10월 매출이 몇 % 변했어?", options=options):
-        # ⑤ 반복이 메시지로 하나씩 흘러나온다
+    async for msg in query(prompt="10월 매출이 9월보다 몇 % 줄었어?", options=options):
+        # ④ 반복이 메시지로 하나씩 나온다
         if isinstance(msg, AssistantMessage):
             for b in msg.content:
                 if isinstance(b, ToolUseBlock):
-                    print("[도구]", b.name, b.input)
+                    print("[도구 부탁]", b.name, b.input)
                 elif isinstance(b, TextBlock):
                     print("[답]", b.text)
         elif isinstance(msg, UserMessage) and isinstance(msg.content, list):
             for b in msg.content:
                 if isinstance(b, ToolResultBlock):
-                    print("[관찰]", b.content, "실패" if b.is_error else "")
+                    print("[도구 결과]", b.content, "실패" if b.is_error else "")
         elif isinstance(msg, ResultMessage):
             print("[끝]", msg.subtype, "턴", msg.num_turns, msg.total_cost_usd)
 
 asyncio.run(main())</code></pre>
 <ol class="pg-code-notes">
-  <li><code>@tool</code>에 주는 이름·설명·입력 형식이 LLM이 보는 도구 설명서입니다. LLM은 함수 코드를 보지 못합니다. 없는 달을 물으면 <code class="ck ck-red">is_error</code>를 켜고 가능한 달을 알려 줍니다. LLM은 이 글을 읽고 입력을 고쳐 다시 부릅니다.</li>
-  <li>LLM에게 보이는 도구 이름은 <code>mcp__shop__monthly_sales</code>입니다. <code class="ck ck-pink">allowed_tools</code>에 이 전체 이름을 넣어야 묻지 않고 실행됩니다.</li>
-  <li><code>tools=[]</code>는 파일 읽기·명령 실행 같은 내장 도구를 끕니다. <code>setting_sources=[]</code>는 내 PC의 Claude Code 설정 파일을 읽지 않게 합니다. 빼면 내 설정에 든 훅이나 커넥터가 섞여 들어올 수 있습니다.</li>
-  <li><code class="ck ck-orange">max_turns</code>는 답을 쓰는 마지막 한 번까지 셉니다.</li>
-  <li><code>AssistantMessage</code> 안의 <code>ToolUseBlock</code>이 판단, <code>UserMessage</code> 안의 <code>ToolResultBlock</code>이 관찰, 마지막 <code>ResultMessage</code>가 멈춘 이유와 사용량입니다.</li>
+  <li><code>@tool</code>에 주는 이름·설명·입력 형식이 LLM에게 가는 설명서입니다. 없는 달이면 <code class="ck ck-red">is_error</code>를 켜고 있는 달을 알려 줍니다.</li>
+  <li><code>create_sdk_mcp_server</code>는 도구를 별도 프로세스 없이 이 프로그램 안에서 도는 MCP 서버로 묶습니다. LLM에게 보이는 이름은 <code>mcp__shop__monthly_sales</code>입니다. 이 전체 이름을 <code class="ck ck-pink">allowed_tools</code>에 넣어야 묻지 않고 실행됩니다. <code>tools=[]</code>와 <code>setting_sources=[]</code>는 아래에서 설명합니다.</li>
+  <li><code class="ck ck-orange">max_turns</code>는 LLM을 부르는 횟수의 끝입니다. 답을 쓰는 마지막 호출까지 셉니다. 쓴 돈으로 끊으려면 <code>max_budget_usd</code>를 줍니다.</li>
+  <li><code>AssistantMessage</code> 안의 <code>ToolUseBlock</code>이 LLM의 도구 부탁, <code>UserMessage</code> 안의 <code>ToolResultBlock</code>이 도구 결과(관찰), 마지막 <code>ResultMessage</code>가 멈춘 이유와 사용량입니다.</li>
 </ol>
     </div>
     <figure data-figure>
       <div class="rs">
-        <div class="rs-c"><b>실제로 돌린 출력 (2026-11-30, haiku)</b><div class="rs-j">[도구] mcp__shop__monthly_sales {'month': '2026-09'}
-[도구] mcp__shop__monthly_sales {'month': '2026-10'}
-[관찰] [{'type': 'text', 'text': '2026-09 매출 4,200,000원'}]
-[관찰] [{'type': 'text', 'text': '2026-10 매출 3,150,000원'}]
+        <div class="rs-c"><b>실제로 돌린 출력 (2026-11-30, haiku)</b><div class="rs-j">[도구 부탁] mcp__shop__monthly_sales {'month': '2026-09'}
+[도구 부탁] mcp__shop__monthly_sales {'month': '2026-10'}
+[도구 결과] [{'type': 'text', 'text': '2026-09 매출 4,200,000원'}]
+[도구 결과] [{'type': 'text', 'text': '2026-10 매출 3,150,000원'}]
 [답] 10월 매출은 9월 대비 25% 감소했습니다. …
 [끝] <span class="ck ck-olive">success</span> 턴 3 0.2756517</div></div>
       </div>
-      <figcaption>도구 두 개를 한 번에 부탁하고 결과 두 개를 받은 뒤 답했습니다. 마지막 숫자는 구독 사용량 안에서 처리되는 참고 비용(달러)입니다.</figcaption>
+      <figcaption>도구 부탁 두 개를 한 번에 받고 결과 두 개를 돌려준 뒤 답이 나왔습니다. 마지막 숫자는 SDK가 계산한 참고 비용(달러)입니다.</figcaption>
     </figure>
-    <p class="after">코드는 <code>claude-agent-sdk</code> 0.2.189 기준입니다. 이 패키지에는 Claude Code CLI가 함께 들어 있어서 따로 설치하지 않아도 됩니다. 인증은 Claude Code 로그인이나 <code>ANTHROPIC_API_KEY</code>로 합니다. 혼자 공부할 때는 로그인으로 충분하지만 남에게 내놓는 서비스라면 API 키로 인증해야 합니다. Anthropic은 미리 승인받지 않은 제품이 claude.ai 로그인을 쓰지 못하게 하고 있습니다.</p>
+    <p>멈춘 이유는 <code>ResultMessage</code>의 <code class="ck ck-cyan">subtype</code>으로 옵니다. 프로그램은 이 값을 보고 답을 쓸지, 사람에게 넘길지 정합니다. 답 글(<code>result</code>)은 <code class="ck ck-olive">success</code>일 때만 있습니다.</p>
+    <table>
+      <thead><tr><th><code class="ck ck-cyan">subtype</code></th><th>멈춘 이유</th></tr></thead>
+      <tbody>
+        <tr><td><code class="ck ck-olive">success</code></td><td>LLM이 도구 대신 답을 썼다</td></tr>
+        <tr><td><code>error_max_turns</code></td><td><code class="ck ck-orange">max_turns</code> 횟수에 닿았다</td></tr>
+        <tr><td><code>error_max_budget_usd</code></td><td><code>max_budget_usd</code> 금액에 닿았다</td></tr>
+        <tr><td><code>error_during_execution</code></td><td>실행 중 오류나 취소로 끊겼다</td></tr>
+        <tr><td><code>error_max_structured_<wbr>output_retries</code></td><td>정해 준 형식에 맞는 답을 끝내 못 만들었다</td></tr>
+      </tbody>
+    </table>
+    <p>Claude Agent SDK는 Claude Code를 라이브러리로 쓰는 SDK라서 파일 읽기·명령 실행 같은 내장 도구와 내 PC의 Claude Code 설정을 기본으로 불러옵니다. <mark>우리가 만든 도구만 쓰게 하려면 둘 다 꺼야 합니다.</mark> 코드의 <code>tools=[]</code>가 내장 도구를, <code>setting_sources=[]</code>가 설정 파일을 끕니다. 설정을 끄지 않으면 내 설정에 든 훅이나 연결 도구가 섞여 들어올 수 있습니다.</p>
+    <p>OpenAI Agents SDK에서는 같은 반복을 <code>Runner.run()</code>이 돌리고 횟수의 끝은 <code>max_turns</code>(기본 10)입니다. 횟수에 닿으면 결과 대신 <code>MaxTurnsExceeded</code> 예외가 납니다. LangGraph에서는 LLM 노드와 도구 노드를 조건 엣지로 이어 같은 반복을 직접 그립니다.</p>
+    <p class="after">코드는 <code>claude-agent-sdk</code> 0.2.189(2026-11-30 기준)입니다. 이 패키지에는 Claude Code CLI가 함께 들어 있어서 따로 설치하지 않아도 됩니다. 인증은 Claude Code 로그인이나 <code>ANTHROPIC_API_KEY</code>로 합니다. 혼자 공부할 때는 로그인으로 충분하지만 남에게 내놓는 서비스라면 API 키를 써야 합니다. Anthropic은 미리 승인받지 않은 제품이 claude.ai 로그인을 쓰지 못하게 하고 있습니다.</p>
   </section>
 
   <section>
     <h2>참고 자료</h2>
     <ul class="rw-refs">
-      <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK, Overview</a></li>
-      <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">Claude Agent SDK, How the agent loop works</a></li>
-      <li><a href="https://openai.github.io/openai-agents-python/">OpenAI Agents SDK 문서</a></li>
-      <li><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic, Building effective agents (2024-12-19)</a></li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK, Overview</a> — 인증과 claude.ai 로그인 제한</li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">Claude Agent SDK, How the agent loop works</a> — 반복 횟수·비용의 끝, 멈춘 이유(subtype)</li>
+      <li><a href="https://code.claude.com/docs/en/agent-sdk/custom-tools">Claude Agent SDK, Custom tools</a></li>
+      <li><a href="https://openai.github.io/openai-agents-python/running_agents/">OpenAI Agents SDK, Running agents</a> — Runner 와 max_turns</li>
     </ul>
   </section>
 </div>

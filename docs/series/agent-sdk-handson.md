@@ -47,17 +47,23 @@ Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트�
 | 2 | LangGraph 재시도 루프에 상한이 필요하다(기본 상한 25 를 전제) | langgraph 1.2.24 의 기본 `recursion_limit` 은 10007 이라 사실상 상한이 없다. 재시도 횟수는 상태에 직접 센다 | `langgraph/_internal/_config.py` `DEFAULT_RECURSION_LIMIT` |
 | 2 | `RunnableWithMessageHistory` 는 사용 중단 경고 | langchain-core 1.8.5 에서도 같다. 대화 기억은 LangGraph 체크포인터로 | `langchain_core/runnables/history.py` |
 
+## 쓸 때 지킬 것
+
+- **1편만 만들고 검토를 받은 뒤 다음 편으로 간다 (2026-11-30 사용자 지적).** 첫 원고는 1~5편을 연달아 발행했다가 모두 내리고(초안으로 돌림) 새 `/basics` 규약으로 1편부터 다시 쓴다.
+- 편의 질문에 답하는 데 필요 없는 강의 개념(일곱 기능 표, 구성요소 표 같은 목차 항목)은 넣지 않는다. 1편 첫 원고에서 뺐다.
+- 워크플로 vs Agent 비교는 `agent-at-work` 1편이 이미 깊게 다룬다. 이 시리즈는 Agent Loop 와 SDK 옵션 쪽에 무게를 둔다.
+
 ## 편 목록
 
 상태: `계획` → `초안`(적재됨) → `발행`.
 
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 `agent-basics` 편 | 상태 |
 |---|---|---|---|---|
-| 1 | 챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요? (`agent-sdk-seven-functions-agent-loop`) | 일곱 기능, Agent Loop(판단 → 행동 → 관찰), 구성요소, LLM·Workflow·Agent, `query()` 가 도는 루프, `max_turns`·`max_budget_usd`, 종료 `subtype`, SDK 대응표(Claude·OpenAI·LangGraph) | 1 · 4 · 14 | 발행 |
-| 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? (`langchain-langgraph-what-they-replace`) | 도구 = 이름·설명·스키마, 프롬프트 → 모델 → 파서 체인, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, BM25 RAG, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 발행 |
-| 3 | 매출 보고서 Agent가 숫자를 틀리지 않게 하려면 무엇을 코드에 맡길까요? (`sales-report-agent-tools-verify-approve`) | 계산은 Python, `@tool`·`create_sdk_mcp_server`·`mcp__서버__도구`, 내장 도구 끄기, 스트림 메시지 네 종류, `is_error` 로 회복, 자기 검증 + `resume`, `can_use_tool`·권한 판정 순서, 검증된 보고서만 실행 | 1 · 4 · 11 | 발행 |
-| 4 | 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요? (`support-router-handoff-memory-guardrails`) | `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프 vs 위임, 대화 주인, SQLite 기억·`resume`, 훅(`PreToolUse`·`PostToolUse`)·승인 대기열·출력 검사, OpenAI `handoffs`·guardrail·`SQLiteSession` | 5 · 6 · 14 · 16 | 발행 |
-| 5 | Agent 여섯이 보고서 하나를 나눠 쓰면 무엇이 달라질까요? (`multi-agent-planner-parallel-reviewer-supervisor`) | 역할 계약, 근거·지표 코드 확인, `asyncio.gather`·`return_exceptions`·fan-in, Reviewer 루브릭·재작성 상한·사람 검토, Workflow vs Supervisor(`allowed_next`), SDK 서브에이전트와 비교 | 14 | 발행 |
+| 1 | 챗봇은 답하고 끝나는데 Agent는 왜 일을 끝까지 할까요? (`agent-sdk-seven-functions-agent-loop`) | LLM은 장부를 못 본다, 도구 = 설명서 + 실행 코드, Agent Loop(고르기 → 실행 → 관찰), 실패도 결과로 돌려주기(`is_error`), 반복 횟수의 끝(`max_turns`·`max_budget_usd`)과 멈춘 이유(`subtype`), 내장 도구·설정 끄기, OpenAI·LangGraph 대응 | 1 · 4 | 발행 (2026-11-30 새 /basics 로 다시 씀) |
+| 2 | LangChain과 LangGraph는 내 코드의 무엇을 대신해 줄까요? | 도구 = 이름·설명·스키마, 프롬프트 → 모델 → 파서 체인, 출력 파서·`with_structured_output`, `init_chat_model`, 체크포인터 기억, BM25 RAG, State·Node·Edge 재시도 상한, `interrupt`·`Command(resume=…)` | 9 · 10 · 11 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
+| 3 | 매출 보고서 Agent가 숫자를 틀리지 않게 하려면 무엇을 코드에 맡길까요? | 계산은 Python, `@tool`·`create_sdk_mcp_server`·`mcp__서버__도구`, 내장 도구 끄기, 스트림 메시지 네 종류, `is_error` 로 회복, 자기 검증 + `resume`, `can_use_tool`·권한 판정 순서, 검증된 보고서만 실행 | 1 · 4 · 11 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
+| 4 | 고객 문의를 담당 Agent에게 넘기는 건 누가 정해야 할까요? | `output_format` 분류 + 뜻 검사, 라우팅 vs 핸드오프 vs 위임, 대화 주인, SQLite 기억·`resume`, 훅(`PreToolUse`·`PostToolUse`)·승인 대기열·출력 검사, OpenAI `handoffs`·guardrail·`SQLiteSession` | 5 · 6 · 14 · 16 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
+| 5 | Agent 여섯이 보고서 하나를 나눠 쓰면 무엇이 달라질까요? | 역할 계약, 근거·지표 코드 확인, `asyncio.gather`·`return_exceptions`·fan-in, Reviewer 루브릭·재작성 상한·사람 검토, Workflow vs Supervisor(`allowed_next`), SDK 서브에이전트와 비교 | 14 | 계획 (2026-11-30 첫 원고 폐지, 다시 씀) |
 | 6 | 내가 만든 Agent가 제대로 도는지 어떻게 확인할까요? | 세 예제 비교, 가짜 SDK(한 곳만 바꿔 끼우기), 기대 경로표, `run_id`·events.jsonl trace, `ResultMessage` 의 시간·턴·토큰·비용, 점검 질문 일곱 개 | 15 | 계획 |
 
 ## 코드 ↔ 설명 색
