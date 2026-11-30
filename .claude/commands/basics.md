@@ -28,8 +28,11 @@ description: 「AI Agent, 기초부터 하나씩」(agent-basics) 형식으로 �
 ## 2. 뼈대
 
 ```
-npm run basics -- new <편 번호> <slug> "<제목>"
+npm run basics -- new <편 번호> <slug> "<제목>"                          # agent-basics
+npm run basics -- new <편 번호> <slug> "<제목>" --series agent-at-work    # 「Agent를 일하게 만들기」
 ```
+
+같은 형식을 쓰는 시리즈는 `scripts/agent-basics.mjs` 의 `SERIES` 표에 있다(계획 문서는 `docs/series/<슬러그>.md`). 새 시리즈를 이 형식으로 열면 그 표와 `scripts/check-page.mjs` 의 `ONE_COLUMN_SERIES` 에 슬러그를 더하고, 1편을 적재할 때 `series` 테이블 행을 만든다.
 
 공통 스타일이 구워진 원고 뼈대가 `auto-drafts/posts/<slug>.html` 에 생긴다. 스타일은 손대지 않는다 — 고칠 일이 생기면 `scripts/agent-basics/style.css` 를 고치고 `npm run basics -- restyle` 로 시리즈 전체를 다시 굽는다(한 편만 고치면 나머지가 옛 모양으로 남는다).
 

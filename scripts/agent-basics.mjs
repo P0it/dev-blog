@@ -1,8 +1,10 @@
-// AI Agent, 기초부터 하나씩(agent-basics) 원고 도구. 규약: docs/series/agent-basics.md 「형식」, 절차: /basics
+// 한 열 입문 형식(/basics) 원고 도구. 규약: docs/series/agent-basics.md 「형식」, 절차: /basics
+// 이 형식을 쓰는 시리즈는 아래 SERIES 표(agent-basics, agent-at-work). 스타일 한 벌을 함께 쓴다.
 //
-//   npm run basics -- new <편 번호> <slug> "<제목>"   새 원고 뼈대(프런트매터 + 공통 스타일 + 섹션 틀)를 만든다
+//   npm run basics -- new <편 번호> <slug> "<제목>" [--series agent-at-work]
+//                                                     새 원고 뼈대(프런트매터 + 공통 스타일 + 섹션 틀). 시리즈 기본값은 agent-basics
 //   npm run basics -- restyle [slug ...]             공통 스타일(scripts/agent-basics/style.css)을 다시 굽는다.
-//                                                     slug 를 안 주면 series: agent-basics 원고 전부
+//                                                     slug 를 안 주면 SERIES 표의 원고 전부
 //   npm run basics -- bake <slug ...>                아이콘 스프라이트와 코드 강조 줄(data-hl)만 다시 계산한다
 //
 // 원고(auto-drafts/posts/<slug>.html)가 원본이다. 스타일은 원고의 첫 <style> 블록에 들어 있고 restyle 이 통째로 바꾼다.
@@ -14,11 +16,22 @@ import { execFileSync } from "node:child_process";
 const ROOT = process.cwd();
 const POSTS = join(ROOT, "auto-drafts", "posts");
 const STYLE = readFileSync(join(ROOT, "scripts", "agent-basics", "style.css"), "utf8").trim();
-const [cmd, ...args] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const si = argv.indexOf("--series");
+const SERIES_OPT = si >= 0 ? argv.splice(si, 2)[1] : "agent-basics";
+const [cmd, ...args] = argv;
 const file = (slug) => join(POSTS, `${slug}.html`);
+// 이 형식을 쓰는 시리즈 — 원고 주석에 쓸 이름과 계획 문서
+const SERIES = {
+  "agent-basics": { name: "AI Agent, 기초부터 하나씩", plan: "docs/series/agent-basics.md" },
+  "agent-at-work": { name: "Agent를 일하게 만들기", plan: "docs/series/agent-at-work.md" },
+};
 
 const seriesSlugs = () => readdirSync(POSTS).filter((f) => f.endsWith(".html"))
-  .filter((f) => /^series:\s*agent-basics\s*$/m.test(readFileSync(join(POSTS, f), "utf8").split(/\r?\n---/)[0]))
+  .filter((f) => {
+    const m = readFileSync(join(POSTS, f), "utf8").split(/\r?\n---/)[0].match(/^series:\s*(\S+)\s*$/m);
+    return m && m[1] in SERIES;
+  })
   .map((f) => f.replace(/\.html$/, ""));
 
 function restyle(s) {
@@ -46,17 +59,19 @@ if (cmd === "new") {
   const [n, slug, title] = args;
   if (!n || !slug || !title) { console.error('사용법: npm run basics -- new <편 번호> <slug> "<제목>"'); process.exit(1); }
   if (existsSync(file(slug))) { console.error(`이미 있다: ${file(slug)}`); process.exit(1); }
+  const S = SERIES[SERIES_OPT];
+  if (!S) { console.error(`모르는 시리즈: ${SERIES_OPT} (${Object.keys(SERIES).join(", ")})`); process.exit(1); }
   const body = `---
 title: ${title}
 slug: ${slug}
 excerpt: (필수) 카드·검색에 쓰일 두세 문장 요약
 tags: [AI Agent]
 category: ai
-series: agent-basics
+series: ${SERIES_OPT}
 series_order: ${n}
 ---
 <!-- page -->
-<!-- AI Agent, 기초부터 하나씩 ${n}편 — 계획 docs/series/agent-basics.md, 절차 /basics -->
+<!-- ${S.name} ${n}편 — 계획 ${S.plan}, 절차 /basics -->
 <style>
 </style>
 <!--ICONS-->

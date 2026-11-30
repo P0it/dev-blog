@@ -131,7 +131,7 @@ const ai = process.argv.indexOf("--act"); const act = ai > 0 ? process.argv[ai +
 // 조작 요소를 두지 않는 시리즈(POSTING 5-3) — 원고 프런트매터의 series 로 가린다
 const NO_CONTROL_SERIES = ["ai-agent"];
 // 한 열로 읽는 시리즈(docs/series/agent-basics.md, 2026-11-25) — 좌우 배치가 시선을 흔든다는 지적으로 만든 입문 트랙이라 "가운데 한 열 ≤ 절반"을 재지 않는다
-const ONE_COLUMN_SERIES = ["agent-basics"];
+const ONE_COLUMN_SERIES = ["agent-basics", "agent-at-work"];
 try {
   const { readFileSync } = await import("node:fs");
   const fm = readFileSync(`auto-drafts/posts/${slug}.html`, "utf8").match(/^---[\s\S]*?\n---/)?.[0] || "";
