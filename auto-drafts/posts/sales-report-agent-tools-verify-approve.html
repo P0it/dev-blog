@@ -214,7 +214,7 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
         <div class="pb-r"><span>다이어리</span><i style="--w: 0%"></i><em>계산 불가 · 9월 0원</em></div>
         <div class="pb-r"><span>색연필</span><i style="--w: 100%"></i><em>+74.2% · 9월 빈 칸 탓</em></div>
       </div>
-      <figcaption>예제 데이터에는 함정이 세 개 있습니다. 기준 경계, 전월 0원, 빈 칸입니다. 강의의 쇼핑몰 데이터를 문구점으로 바꿨습니다.</figcaption>
+      <figcaption>예제 데이터에는 함정이 세 개 있습니다. 기준 경계, 전월 0원, 빈 칸입니다.</figcaption>
     </figure>
     <p>예제 데이터는 6개월 동안 품목 8개를 온라인·매장 두 곳에서 판 매출표입니다. 여기에 함정을 일부러 넣었습니다. 볼펜은 -19.0%라서 20% 기준에 들지 않습니다. 다이어리는 9월에 품절이라 0원이어서 증감률을 계산하면 0으로 나누게 됩니다. 색연필은 9월 매장 매출이 빈 칸이라 10월이 +74.2%로 부풀려 보입니다.</p>
     <p>이런 계산을 LLM에게 맡기면 0으로 나눈 값을 아무렇지 않게 적거나 빈 칸을 0으로 읽습니다. 그래서 <strong class="hl">숫자는 Python이 확정하고 LLM은 그 숫자를 읽고 문장으로 씁니다.</strong> 계산 함수는 다이어리를 "계산 불가" 목록에, 색연필의 빈 칸을 "경고" 목록에 따로 담아 돌려줍니다.</p>
@@ -277,7 +277,7 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
         <div class="sq-m c23 l"><span class="rw-msg ans">2026-11 데이터가 없습니다. 가장 최근 달인 2026-10으로 분석할까요?</span><span class="sq-arr"></span></div>
         <div class="sq-m c12 l"><span class="rw-msg ans">2026-11 데이터가 없습니다. 2026-10으로 분석할까요?</span><span class="sq-arr"></span></div>
       </div>
-      <figcaption>실제로 돌린 결과입니다. LLM은 숫자를 지어내지 않고 가능한 달을 알려 주며 되물었습니다. 강의의 실행에서는 "보고서는 필요 없고 짧게"라고 하자 LLM이 스스로 2026-10으로 바꿔 다시 불렀습니다.</figcaption>
+      <figcaption>실제로 돌린 결과입니다. LLM은 숫자를 지어내지 않고 가능한 달을 알려 주며 되물었습니다.</figcaption>
     </figure>
     <p>도구가 예외를 던져 프로그램이 죽으면 반복도 끝납니다. 대신 결과에 <code class="ck ck-red">is_error</code>를 켜고 오류 글을 담아 돌려주면 LLM이 읽고 입력을 고치거나 사용자에게 사정을 알립니다. 앞에서 오류 글에 가능한 달과 비슷한 품목을 넣어 둔 이유가 여기서 드러납니다. 글이 구체적일수록 빨리 회복합니다.</p>
     <p>나쁜 예는 실패를 빈 결과 <code>{}</code>로 돌려주는 것입니다. <mark>LLM은 빈 결과를 "데이터가 없다"로 읽고 지어낸 답을 씁니다.</mark> 실패는 고칠 방법과 함께 실패로 돌려줍니다.</p>
@@ -303,7 +303,7 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
     </figure>
     <p>LLM에게 "다시 검토해 봐"라고만 하면 같은 실수를 또 놓칩니다. 그래서 <strong>자기 검증</strong>의 기준은 Python이 새로 계산한 정답입니다. 하락 품목 목록, 품목별 증감률, 월별 전체 매출, 그리고 함정(다이어리 계산 불가, 색연필 빈 칸)을 보고서에서 언급했는지를 하나씩 대조합니다.</p>
     <p>틀린 곳이 있으면 "스티커는 -24.2%로 기준 이상 떨어졌는데 하락 품목에 없습니다"처럼 무엇이 틀렸고 정답이 무엇인지 구체적으로 돌려줍니다. 이때 <code class="ck ck-blue">resume</code>에 첫 실행의 <code class="ck ck-blue">session_id</code>를 넣으면 앞에서 본 관찰을 기억한 채로 고칩니다. 재시도는 최대 두 번이고 그래도 틀리면 "사람 검토 필요"로 표시하고 다음 단계로 넘기지 않습니다.</p>
-    <p>강의는 보고서 형식을 시스템 프롬프트로 고정하고 정규식으로 숫자를 읽었습니다. 형식이 조금만 흔들려도 잘못 잡는 방식입니다. <code>output_format</code>에 JSON Schema를 주고 보고서를 필드로 받으면 정규식 없이 필드 단위로 대조할 수 있습니다. 형식에 맞는 답을 끝내 못 만들면 <code class="ck ck-cyan">subtype</code>이 <code>error_max_structured_output_retries</code>로 옵니다.</p>
+    <p>보고서 형식을 시스템 프롬프트로 고정하고 정규식으로 숫자를 읽는 방법도 있습니다. 형식이 조금만 흔들려도 잘못 잡는 방식입니다. <code>output_format</code>에 JSON Schema를 주고 보고서를 필드로 받으면 정규식 없이 필드 단위로 대조할 수 있습니다. 형식에 맞는 답을 끝내 못 만들면 <code class="ck ck-cyan">subtype</code>이 <code>error_max_structured_output_retries</code>로 옵니다.</p>
   </section>
 
   <section>
@@ -406,7 +406,6 @@ options = ClaudeAgentOptions(
   <section>
     <h2>참고 자료</h2>
     <ul class="rw-refs">
-      <li><a href="https://project404.co.kr/materials/ai-agent-8h/agent-ex1-sales">프로젝트 404, 예제 1 매출 분석·보고서 에이전트 (강의 자료 3강)</a></li>
       <li><a href="https://code.claude.com/docs/en/agent-sdk/custom-tools">Claude Agent SDK, Custom tools</a></li>
       <li><a href="https://code.claude.com/docs/en/agent-sdk/permissions">Claude Agent SDK, Configure permissions</a></li>
       <li><a href="https://code.claude.com/docs/en/agent-sdk/user-input">Claude Agent SDK, Handle approvals and user input</a></li>

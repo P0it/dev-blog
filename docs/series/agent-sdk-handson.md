@@ -1,9 +1,10 @@
 # Agent SDK로 직접 만들어 보기 — 시리즈 계획
 
 Agent 의 기본 기능을 **예제 세 개를 직접 만들며** 익히는 트랙이다. 사용자가 2026-11-30 에
-프로젝트 404 「AI 에이전트 기본기 — 8시간 실습 (Claude Code + Agent SDK)」 1~7강(https://project404.co.kr/materials/ai-agent-8h)을
+외부 Agent SDK 실습 강의 자료 1~7강을
 분석해 새 시리즈로 만들자고 했다. 이 문서가 시리즈의 원본이다. 편을 만들 때마다 상태 칸을 고친다.
 
+- **출처를 드러내지 않는다 (2026-11-30 사용자 지시 — "이런 거 절대 나오면 안 돼").** 바탕으로 삼은 강의의 기관명·강의명·URL, "강의에서는 ~" 같은 문장을 글 본문·그림 캡션·참고 자료·이 문서·커밋 메시지 어디에도 쓰지 않는다(이 저장소는 공개다). 강의 예시를 바꿔 썼다는 말도 쓰지 않는다. 참고 자료에는 공식 문서·원저자 글만 둔다. 원본 주소는 로컬 메모리에만 있다.
 - **series 슬러그:** `agent-sdk-handson`. frontmatter 에 `series: agent-sdk-handson`, `series_order: N`. `/admin/series` 의 행은 1편을 적재할 때 만든다.
 - **형식:** 「AI Agent, 기초부터 하나씩」과 같다. 원본 규약은 `docs/series/agent-basics.md` 「형식」 표와 코드 ↔ 설명 색표이고,
   스타일도 `scripts/agent-basics/style.css` 한 벌을 함께 쓴다. 뼈대는 `npm run basics -- new <N> <slug> "<제목>" --series agent-sdk-handson`. 절차는 `/basics`.
