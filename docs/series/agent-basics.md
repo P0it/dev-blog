@@ -117,7 +117,7 @@ LLM·Agent·RAG 를 처음 접하는 사람이 개발자로서 직접 짤 수 �
 | # | 이 편의 질문 | 그림에 얹는 칸 | 개발자 핵심 | 이어 볼 편 | 상태 |
 |---|---|---|---|---|---|
 | 18 | Agent 반복문을 고치지 않고 규칙을 넣으려면 어떻게 할까요? (`langchain-middleware-hooks-pii-limit`) | 반복 상자 안의 끼우는 곳 | LangChain middleware 훅 위치(before/after model·wrap model/tool call), 기본 제공 middleware(요약·사람 승인·호출 횟수 한도·PII), 훅 순서, 직접 만드는 middleware | 8 | 발행 |
-| 19 | `create_agent` 를 LangGraph로 직접 다시 짜면 무엇이 보일까요? | 그래프 | LLM 노드 + ToolNode, conditional edge, `Command`, 반복 한도 | 12 | 계획 |
+| 19 | create_agent를 LangGraph로 직접 다시 짜면 무엇이 보일까요? (`langgraph-rebuild-create-agent-toolnode-command`) | 그래프 | LLM 노드 + ToolNode, conditional edge, `Command`, 반복 한도 | 12 | 발행 |
 | 20 | 일을 동시에 나눠 맡기고 다시 모으려면 어떻게 할까요? | 갈래와 합류 | 병렬 분기, `Send`(map-reduce), 평가자-생성자 반복과 멈출 조건 | 13·14 | 계획 |
 | 21 | 도구가 실패하면 Agent 흐름은 어디로 가야 할까요? | 에러 경로 | 상태 설계, RetryPolicy, 에러 경로, state history·time travel, Studio | 15·16 | 계획 |
 | 22 | 몇 시간 걸리는 일을 하는 Agent는 어떻게 길을 잃지 않을까요? | 할 일 목록·파일 | Deep Agents `write_todos`, 파일 오프로딩, 서브에이전트 격리, Skills, subagent vs handoff | 18·19 | 계획 |
