@@ -165,7 +165,7 @@ series_order: 9
 /* 그래프 그림 */
 .post-page .gr { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; }
 .post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
-.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: var(--bg-primary-tint); }
+.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: color-mix(in srgb, rgb(105, 197, 170) 16%, var(--bg-base)); } /* 불투명 — 반투명이면 뒤로 지나가는 엣지가 비친다(2026-12-01) */
 .post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
 .post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
 .post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
@@ -330,6 +330,7 @@ series_order: 9
 .post-page .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .post-page .chips span { padding: 2px 8px; border: 1px solid var(--line-normal); border-radius: 6px; background: var(--bg-base); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg-neutral); }
 .post-page .chips span.on { border-color: var(--fg-primary-strong); color: var(--fg-strong); font-weight: 600; }
+.post-page .chips span.dup { border: 1.5px dashed #d4553f; color: #d4553f; } /* 겹치는 것(같은 일을 하는 스킬·hook 여럿) */
 /* 실사 사진 줄 — 저작권 자유 사진(CC BY 등)을 같은 칸에 나란히(2026-11-30 "진짜 실사가 있으면 더 좋다").
    바탕색을 깔지 않는다 — contain 으로 남는 칸이 회색 띠로 보였다(2026-12-01). 2장 220 · 3장 200 높이(1장은 아래 규칙). */
 .post-page .ph { --n: 3; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
@@ -380,16 +381,16 @@ series_order: 9
       <div class="sq agent">
         <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user"/></svg><b>나</b></div>
         <div class="rw-actor new"><svg aria-hidden="true"><use href="#i-layers"/></svg><b>create_agent</b><small>반복문을 대신 돎</small></div>
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b></div>
-        <div class="sq-m c12 r"><span class="rw-msg">떡볶이 1인분 시켜 줘.</span><span class="sq-arr"></span></div>
-        <div class="sq-m c23 r"><span class="rw-msg">내 말 + 도구 목록</span><span class="sq-arr"></span></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b><small>다음 할 일을 고름</small></div>
+        <div class="sq-m c12 r"><span class="rw-msg"><i><b>나 → create_agent</b> · 요청</i>떡볶이 1인분 시켜 줘.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 r"><span class="rw-msg"><i><b>create_agent → LLM</b> · 보내는 글</i>내 말 + 도구 목록</span><span class="sq-arr"></span></div>
         <div class="sq-round" data-label="반복 (LangChain이 돌림)">
-          <div class="sq-m c23 l"><span class="rw-msg ask"><i>부탁</i>search_menu("떡볶이")</span><span class="sq-arr"></span></div>
+          <div class="sq-m c23 l"><span class="rw-msg ask"><i><b>LLM → create_agent</b> · 도구 부탁</i>search_menu("떡볶이")</span><span class="sq-arr"></span></div>
           <span class="sq-act"><svg aria-hidden="true"><use href="#i-wrench"/></svg>LangChain이 우리 함수를 실행</span>
-          <div class="sq-m c23 r"><span class="rw-msg"><i>결과</i>순한집 · 불맛집</span><span class="sq-arr"></span></div>
+          <div class="sq-m c23 r"><span class="rw-msg"><i><b>create_agent → LLM</b> · 도구 결과</i>순한집 · 불맛집</span><span class="sq-arr"></span></div>
         </div>
-        <div class="sq-m c23 l"><span class="rw-msg ans"><i>답</i>순한집에 주문했어요.</span><span class="sq-arr"></span></div>
-        <div class="sq-m c12 l"><span class="rw-msg ans">순한집에 주문했어요.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 l"><span class="rw-msg ans"><i><b>LLM → create_agent</b> · 답</i>순한집에 주문했어요.</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 l"><span class="rw-msg ans"><i><b>create_agent → 나</b> · 답 전달</i>순한집에 주문했어요.</span><span class="sq-arr"></span></div>
       </div>
       <figcaption>그림은 앞에서 본 Agent와 같습니다. 가운데 프로그램 자리를 LangChain이 맡았고 우리는 도구 함수와 지시만 넘깁니다.</figcaption>
     </figure>
@@ -422,10 +423,10 @@ series_order: 9
       <div class="sq two">
         <div class="rw-actor"><svg aria-hidden="true"><use href="#i-layers"/></svg><b>create_agent</b></div>
         <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b></div>
-        <div class="sq-m c12 r"><span class="rw-msg"><i>model</i>"anthropic:claude-sonnet-5-5"</span><span class="sq-arr"></span></div>
-        <div class="sq-m c12 r"><span class="rw-msg"><i>model</i>"openai:gpt-5.5"</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 r"><span class="rw-msg"><i><b>create_agent → LLM</b> · model</i>"anthropic:claude-sonnet-5-5"</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 r"><span class="rw-msg"><i><b>create_agent → LLM</b> · model</i>"openai:gpt-5.5"</span><span class="sq-arr"></span></div>
         <span class="sq-act"><svg aria-hidden="true"><use href="#i-layers"/></svg>회사마다 다른 요청·응답 형식을 LangChain이 맞춤</span>
-        <div class="sq-m c12 l"><span class="rw-msg ans"><i>답</i>같은 모양의 메시지로 돌아옴</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 l"><span class="rw-msg ans"><i><b>LLM → create_agent</b> · 답</i>같은 모양의 메시지로 돌아옴</span><span class="sq-arr"></span></div>
       </div>
       <figcaption>Claude는 <code>stop_reason</code>, OpenAI는 <code>finish_reason</code>처럼 서로 다른 형식을 LangChain이 같은 메시지 모양으로 바꿔 줍니다.</figcaption>
     </figure>
@@ -441,12 +442,12 @@ series_order: 9
       <div class="sq agent">
         <div class="rw-actor"><svg aria-hidden="true"><use href="#i-wrench"/></svg><b>도구</b></div>
         <div class="rw-actor"><svg aria-hidden="true"><use href="#i-layers"/></svg><b>create_agent</b></div>
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b></div>
+        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-bot"/></svg><b>LLM</b><small>다음 할 일을 고름</small></div>
         <span class="sq-act"><svg aria-hidden="true"><use href="#i-scissors"/></svg>LLM 부르기 전 · 대화가 길면 요약(SummarizationMiddleware)</span>
-        <div class="sq-m c23 r"><span class="rw-msg">메시지 목록 + 도구 목록</span><span class="sq-arr"></span></div>
-        <div class="sq-m c23 l"><span class="rw-msg ask"><i>부탁</i>place_order(…)</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 r"><span class="rw-msg"><i><b>create_agent → LLM</b> · 보내는 글</i>메시지 목록 + 도구 목록</span><span class="sq-arr"></span></div>
+        <div class="sq-m c23 l"><span class="rw-msg ask"><i><b>LLM → create_agent</b> · 도구 부탁</i>place_order(…)</span><span class="sq-arr"></span></div>
         <span class="sq-act"><svg aria-hidden="true"><use href="#i-octagon-x"/></svg>LLM 부른 뒤 · 호출이 10번을 넘으면 멈춤(ModelCallLimitMiddleware)</span>
-        <div class="sq-m c12 l"><span class="rw-msg ask"><i>실행</i>place_order(…)</span><span class="sq-arr"></span></div>
+        <div class="sq-m c12 l"><span class="rw-msg ask"><i><b>create_agent → 도구</b> · 실행</i>place_order(…)</span><span class="sq-arr"></span></div>
         <span class="sq-act"><svg aria-hidden="true"><use href="#i-hand"/></svg>도구 실행 전 · 결제 도구는 사람 승인(HumanInTheLoopMiddleware)</span>
       </div>
       <figcaption>반복 한 번에 코드를 끼울 수 있는 자리가 여럿 있습니다. 직접 짤 때 반복문 안에 if 문으로 넣던 일들입니다.</figcaption>
