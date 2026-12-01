@@ -6,7 +6,7 @@ tags: [LangGraph, LangChain, AI Agent, Python]
 category: ai
 series: agent-basics
 series_order: 19
-cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/langgraph-rebuild-create-agent-toolnode-command-mx43ffi1.jpg
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/langgraph-rebuild-create-agent-toolnode-command-mx460rko.jpg
 ---
 <!-- page -->
 <!-- AI Agent, 기초부터 하나씩 19편 — 계획 docs/series/agent-basics.md, 절차 /basics -->
@@ -167,6 +167,9 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
 .post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
 .post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: color-mix(in srgb, rgb(105, 197, 170) 16%, var(--bg-base)); } /* 불투명 — 반투명이면 뒤로 지나가는 엣지가 비친다(2026-12-01) */
 .post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
+/* 장면 일러스트 카드 — 글마다 핵심 흐름 그림 하나에만 쓴다(2026-12-01 "계속 나오면 피로도"). 나머지 노드는 선 아이콘(.gr-ic).
+   그림은 unDraw(무료·출처 표시 없음)를 강조색 #2e9d7a 로 바꿔 public/illustrations/undraw/ 에 둔다. 다크에서도 밝은 판 위에 올린다(실물 종이와 같은 규칙) */
+.post-page .gr .ill-plate { fill: #f7f7f4; }
 .post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
 .post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
 .post-page .gr .gr-e.dash { stroke-dasharray: 5 4; stroke: var(--fg-primary-strong); }
@@ -361,7 +364,10 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
 }
 </style>
 <svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
-
+<symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></g></symbol>
+<symbol id="i-clipboard-pen" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v2" /> <path d="M21.34 15.664a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z" /> <path d="M8 22H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <rect x="8" y="2" width="8" height="4" rx="1" /></g></symbol>
+<symbol id="i-headset" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z" /> <path d="M21 16v2a4 4 0 0 1-4 4h-5" /></g></symbol>
+<symbol id="i-wrench" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z" /></g></symbol>
 </defs></svg>
 
 <div class="rw">
@@ -373,17 +379,7 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
     <p class="rw-ans">노드 두 개와 갈림길 하나로 된 LangGraph 그래프입니다.</p>
     <figure data-figure>
       <svg class="gr" viewBox="0 0 560 250" role="img" aria-label="create_agent가 만든 그래프. 시작에서 model 노드로 가고 model은 도구 부탁이 있으면 tools로, 없으면 끝으로 간다. tools는 다시 model로 돌아간다">
-        <defs><marker id="gr-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-        <path class="gr-e" d="M96 125 L164 125" marker-end="url(#gr-a1)"/>
-        <path class="gr-e dash" d="M300 104 C 330 70, 360 56, 384 56" marker-end="url(#gr-a1)"/>
-        <path class="gr-e" d="M400 82 C 370 110, 340 122, 306 124" marker-end="url(#gr-a1)"/>
-        <path class="gr-e dash" d="M290 152 C 330 200, 370 210, 404 210" marker-end="url(#gr-a1)"/>
-        <rect class="gr-term" x="16" y="103" width="80" height="44" rx="22"/><text class="gr-t" x="56" y="130">시작</text>
-        <rect class="gr-node on" x="170" y="96" width="130" height="58" rx="14"/><text class="gr-t b" x="235" y="122">LLM</text><text class="gr-t s mono" x="235" y="142">model</text>
-        <rect class="gr-node" x="390" y="28" width="140" height="58" rx="14"/><text class="gr-t b" x="460" y="54">도구 실행</text><text class="gr-t s mono" x="460" y="74">tools</text>
-        <rect class="gr-term" x="410" y="188" width="80" height="44" rx="22"/><text class="gr-t" x="450" y="215">끝</text>
-        <text class="gr-t s" x="292" y="62" style="text-anchor: end">도구 부탁이면</text>
-        <text class="gr-t s" x="270" y="216" style="text-anchor: end">답이면</text>
+        <defs><marker id="gr-a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs><path class="gr-e" d="M96 128 L164 128" marker-end="url(#gr-a1)"/><path class="gr-e dash" d="M300 106 C 330 70, 356 58, 384 58" marker-end="url(#gr-a1)"/><path class="gr-e" d="M392 92 C 366 120, 340 130, 306 132" marker-end="url(#gr-a1)"/><path class="gr-e dash" d="M290 168 C 330 206, 370 214, 404 214" marker-end="url(#gr-a1)"/><rect class="gr-term" x="16" y="106" width="80" height="44" rx="22"/><text class="gr-t" x="56" y="133">시작</text><rect class="gr-node on" x="170" y="88" width="130" height="80" rx="14"/><svg class="gr-ic on" x="224" y="96" width="22" height="22"><use href="#i-bot"/></svg><text class="gr-t b" x="235" y="140">LLM</text><text class="gr-t s mono" x="235" y="158">model</text><rect class="gr-node" x="390" y="18" width="140" height="80" rx="14"/><svg class="gr-ic" x="449" y="26" width="22" height="22"><use href="#i-wrench"/></svg><text class="gr-t b" x="460" y="70">도구 실행</text><text class="gr-t s mono" x="460" y="88">tools</text><rect class="gr-term" x="410" y="192" width="80" height="44" rx="22"/><text class="gr-t" x="450" y="219">끝</text><text class="gr-t s" x="292" y="52" style="text-anchor: end">도구 부탁이면</text><text class="gr-t s" x="270" y="222" style="text-anchor: end">답이면</text>
       </svg>
       <figcaption><code>create_agent</code>로 만든 Agent에서 <code>get_graph()</code>를 불러 나온 노드와 엣지를 그대로 옮겼습니다. 초록 점선은 LLM의 답에 따라 갈리는 갈림길입니다.</figcaption>
     </figure>
@@ -446,22 +442,8 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
     <h2>직접 짜면 무엇을 더 할 수 있나요?</h2>
     <p class="rw-ans">도구 다음에 반드시 지나는 단계를 넣고 LLM을 거치지 않는 길을 만들 수 있습니다.</p>
     <figure data-figure data-thumb>
-      <svg class="gr" viewBox="0 0 560 230" role="img" aria-label="직접 짠 환불 그래프. 시작, LLM, 도구 실행, 기록 순서이고 기록에서 LLM으로 돌아가거나 상담원으로 간다. LLM은 답이면 끝으로, 상담원도 끝으로 간다">
-        <defs><marker id="gr-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-        <path class="gr-e" d="M72 90 L88 90" marker-end="url(#gr-a2)"/>
-        <path class="gr-e dash" d="M200 90 L234 90" marker-end="url(#gr-a2)"/>
-        <path class="gr-e" d="M350 90 L384 90" marker-end="url(#gr-a2)"/>
-        <path class="gr-e" d="M445 64 C 420 14, 180 14, 150 60" marker-end="url(#gr-a2)"/>
-        <path class="gr-e" d="M445 116 L445 160" marker-end="url(#gr-a2)"/>
-        <path class="gr-e dash" d="M145 116 L145 160" marker-end="url(#gr-a2)"/>
-        <path class="gr-e" d="M390 188 L192 188" marker-end="url(#gr-a2)"/>
-        <rect class="gr-term" x="8" y="70" width="64" height="40" rx="20"/><text class="gr-t" x="40" y="95">시작</text>
-        <rect class="gr-node on" x="90" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="145" y="96">LLM</text>
-        <rect class="gr-node" x="240" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="295" y="96">도구 실행</text>
-        <rect class="gr-node" x="390" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="445" y="96">기록</text>
-        <rect class="gr-node warn" x="390" y="162" width="110" height="52" rx="12"/><text class="gr-t b" x="445" y="194">상담원</text>
-        <rect class="gr-term" x="105" y="166" width="80" height="44" rx="22"/><text class="gr-t" x="145" y="193">끝</text>
-        <text class="gr-t s l" x="456" y="146">거절되면</text>
+      <svg class="gr" viewBox="0 0 560 318" role="img" aria-label="직접 짠 환불 그래프. 시작, LLM, 도구 실행, 기록 순서이고 기록에서 LLM으로 돌아가거나 상담원으로 간다. LLM은 답이면 끝으로, 상담원도 끝으로 간다">
+        <defs><marker id="gr-a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs><path class="gr-e" d="M64 92.0 L76 92.0" marker-end="url(#gr-a2)"/><path class="gr-e dash" d="M208 92.0 L242 92.0" marker-end="url(#gr-a2)"/><path class="gr-e" d="M374 92.0 L408 92.0" marker-end="url(#gr-a2)"/><path class="gr-e" d="M476 34 C 450 -2, 170 -2, 144 30" marker-end="url(#gr-a2)"/><path class="gr-e" d="M476 150 L476 192" marker-end="url(#gr-a2)"/><path class="gr-e dash" d="M144 150 L144 230.0" marker-end="url(#gr-a2)"/><path class="gr-e" d="M412 254.0 L188 254.0" marker-end="url(#gr-a2)"/><rect class="gr-term" x="4" y="72.0" width="60" height="40" rx="20"/><text class="gr-t" x="34" y="97.0">시작</text><rect class="gr-term" x="104" y="234.0" width="80" height="40" rx="20"/><text class="gr-t" x="144" y="259.0">끝</text><rect class="gr-node on" x="80" y="34" width="128" height="116" rx="14"/><rect class="ill-plate" x="88" y="42" width="112" height="70" rx="8"/><image href="/illustrations/undraw/ai-personal-assistant.svg" x="92" y="45" width="104" height="64"/><text class="gr-t b" x="144" y="136">LLM</text><rect class="gr-node " x="246" y="34" width="128" height="116" rx="14"/><rect class="ill-plate" x="254" y="42" width="112" height="70" rx="8"/><image href="/illustrations/undraw/fixing-bugs.svg" x="258" y="45" width="104" height="64"/><text class="gr-t b" x="310" y="136">도구 실행</text><rect class="gr-node " x="412" y="34" width="128" height="116" rx="14"/><rect class="ill-plate" x="420" y="42" width="112" height="70" rx="8"/><image href="/illustrations/undraw/add-a-note.svg" x="424" y="45" width="104" height="64"/><text class="gr-t b" x="476" y="136">기록</text><rect class="gr-node warn" x="412" y="196" width="128" height="116" rx="14"/><rect class="ill-plate" x="420" y="204" width="112" height="70" rx="8"/><image href="/illustrations/undraw/live-support.svg" x="424" y="207" width="104" height="64"/><text class="gr-t b" x="476" y="298">상담원</text><text class="gr-t s" x="466" y="179.0" style="text-anchor: end">거절되면</text>
       </svg>
       <figcaption>도구 실행과 LLM 사이에 '기록' 단계가 들어갔습니다. 환불이 성공하면 기록에서 LLM으로 돌아갑니다. 거절되면 LLM을 거치지 않고 '상담원'으로 갑니다.</figcaption>
     </figure>
@@ -477,50 +459,14 @@ cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/p
       <div class="sp">
         <div class="sp-set panel">
           <b>12만 원 환불 <small>성공</small></b>
-          <svg class="gr" viewBox="0 0 560 230" role="img" aria-label="12만 원 환불은 LLM, 도구 실행, 기록, LLM, 끝 순서로 지난다">
-            <defs><marker id="gr-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-            <path class="gr-e" d="M72 90 L88 90" marker-end="url(#gr-a3)"/>
-            <path class="gr-e" d="M200 90 L234 90" marker-end="url(#gr-a3)"/>
-            <path class="gr-e" d="M350 90 L384 90" marker-end="url(#gr-a3)"/>
-            <path class="gr-e" d="M445 64 C 420 14, 180 14, 150 60" marker-end="url(#gr-a3)"/>
-            <path class="gr-e" d="M445 116 L445 160" style="stroke: var(--line-normal)"/>
-            <path class="gr-e" d="M145 116 L145 160" marker-end="url(#gr-a3)"/>
-            <path class="gr-e" d="M390 188 L192 188" style="stroke: var(--line-normal)"/>
-            <rect class="gr-term" x="8" y="70" width="64" height="40" rx="20"/><text class="gr-t" x="40" y="95">시작</text>
-            <rect class="gr-node on" x="90" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="145" y="96">LLM</text>
-            <rect class="gr-node" x="240" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="295" y="96">도구 실행</text>
-            <rect class="gr-node" x="390" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="445" y="96">기록</text>
-            <rect class="gr-node" x="390" y="162" width="110" height="52" rx="12" style="stroke: var(--line-normal)"/><text class="gr-t b dimt" x="445" y="194">상담원</text>
-            <rect class="gr-term" x="105" y="166" width="80" height="44" rx="22"/><text class="gr-t" x="145" y="193">끝</text>
-            <circle class="nb" cx="196" cy="66" r="11"/><text class="nb-t" x="196" y="71" style="font-size: 14px">1</text>
-            <circle class="nb" cx="346" cy="66" r="11"/><text class="nb-t" x="346" y="71" style="font-size: 14px">2</text>
-            <circle class="nb" cx="496" cy="66" r="11"/><text class="nb-t" x="496" y="71" style="font-size: 14px">3</text>
-            <circle class="nb" cx="94" cy="66" r="11"/><text class="nb-t" x="94" y="71" style="font-size: 14px">4</text>
-            <circle class="nb" cx="181" cy="168" r="11"/><text class="nb-t" x="181" y="173" style="font-size: 14px">5</text>
+          <svg class="gr" viewBox="0 0 560 240" role="img" aria-label="12만 원 환불은 LLM, 도구 실행, 기록, LLM, 끝 순서로 지난다">
+            <defs><marker id="gr-a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs><path class="gr-e" d="M64 76.0 L76 76.0" marker-end="url(#gr-a3)"/><path class="gr-e" d="M208 76.0 L242 76.0" marker-end="url(#gr-a3)"/><path class="gr-e" d="M374 76.0 L408 76.0" marker-end="url(#gr-a3)"/><path class="gr-e" d="M476 40 C 450 4, 170 4, 144 36" marker-end="url(#gr-a3)"/><path class="gr-e" d="M476 112 L476 146" style="stroke: var(--line-normal)"/><path class="gr-e" d="M144 112 L144 162.0" marker-end="url(#gr-a3)"/><path class="gr-e" d="M412 186.0 L188 186.0" style="stroke: var(--line-normal)"/><rect class="gr-term" x="4" y="56.0" width="60" height="40" rx="20"/><text class="gr-t" x="34" y="81.0">시작</text><rect class="gr-term" x="104" y="166.0" width="80" height="40" rx="20"/><text class="gr-t" x="144" y="191.0">끝</text><rect class="gr-node on" x="80" y="40" width="128" height="72" rx="14"/><svg class="gr-ic on" x="133" y="50" width="22" height="22"><use href="#i-bot"/></svg><text class="gr-t b" x="144" y="96">LLM</text><rect class="gr-node " x="246" y="40" width="128" height="72" rx="14"/><svg class="gr-ic" x="299" y="50" width="22" height="22"><use href="#i-wrench"/></svg><text class="gr-t b" x="310" y="96">도구 실행</text><rect class="gr-node " x="412" y="40" width="128" height="72" rx="14"/><svg class="gr-ic" x="465" y="50" width="22" height="22"><use href="#i-clipboard-pen"/></svg><text class="gr-t b" x="476" y="96">기록</text><rect class="gr-node " x="412" y="150" width="128" height="72" rx="14" style="stroke: var(--line-normal)"/><svg class="gr-ic" x="465" y="160" width="22" height="22" style="opacity: 0.35"><use href="#i-headset"/></svg><text class="gr-t b dimt" x="476" y="206">상담원</text><circle class="nb" cx="204" cy="44" r="11"/><text class="nb-t" x="204" y="49" style="font-size: 14px">1</text><circle class="nb" cx="370" cy="44" r="11"/><text class="nb-t" x="370" y="49" style="font-size: 14px">2</text><circle class="nb" cx="536" cy="44" r="11"/><text class="nb-t" x="536" y="49" style="font-size: 14px">3</text><circle class="nb" cx="84" cy="44" r="11"/><text class="nb-t" x="84" y="49" style="font-size: 14px">4</text><circle class="nb" cx="180" cy="168.0" r="11"/><text class="nb-t" x="180" y="173.0" style="font-size: 14px">5</text>
           </svg>
         </div>
         <div class="sp-set panel">
           <b>45만 원 환불 <small>결제 시스템이 거절</small></b>
-          <svg class="gr" viewBox="0 0 560 230" role="img" aria-label="45만 원 환불은 LLM, 도구 실행, 기록, 상담원, 끝 순서로 지나고 LLM으로 돌아가지 않는다">
-            <defs><marker id="gr-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-            <path class="gr-e" d="M72 90 L88 90" marker-end="url(#gr-a4)"/>
-            <path class="gr-e" d="M200 90 L234 90" marker-end="url(#gr-a4)"/>
-            <path class="gr-e" d="M350 90 L384 90" marker-end="url(#gr-a4)"/>
-            <path class="gr-e" d="M445 64 C 420 14, 180 14, 150 60" style="stroke: var(--line-normal)"/>
-            <path class="gr-e" d="M445 116 L445 160" marker-end="url(#gr-a4)"/>
-            <path class="gr-e" d="M145 116 L145 160" style="stroke: var(--line-normal)"/>
-            <path class="gr-e" d="M390 188 L192 188" marker-end="url(#gr-a4)"/>
-            <rect class="gr-term" x="8" y="70" width="64" height="40" rx="20"/><text class="gr-t" x="40" y="95">시작</text>
-            <rect class="gr-node on" x="90" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="145" y="96">LLM</text>
-            <rect class="gr-node" x="240" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="295" y="96">도구 실행</text>
-            <rect class="gr-node" x="390" y="64" width="110" height="52" rx="12"/><text class="gr-t b" x="445" y="96">기록</text>
-            <rect class="gr-node warn" x="390" y="162" width="110" height="52" rx="12"/><text class="gr-t b" x="445" y="194">상담원</text>
-            <rect class="gr-term" x="105" y="166" width="80" height="44" rx="22"/><text class="gr-t" x="145" y="193">끝</text>
-            <circle class="nb" cx="196" cy="66" r="11"/><text class="nb-t" x="196" y="71" style="font-size: 14px">1</text>
-            <circle class="nb" cx="346" cy="66" r="11"/><text class="nb-t" x="346" y="71" style="font-size: 14px">2</text>
-            <circle class="nb" cx="496" cy="66" r="11"/><text class="nb-t" x="496" y="71" style="font-size: 14px">3</text>
-            <circle class="nb" cx="496" cy="164" r="11"/><text class="nb-t" x="496" y="169" style="font-size: 14px">4</text>
-            <circle class="nb" cx="181" cy="168" r="11"/><text class="nb-t" x="181" y="173" style="font-size: 14px">5</text>
+          <svg class="gr" viewBox="0 0 560 240" role="img" aria-label="45만 원 환불은 LLM, 도구 실행, 기록, 상담원, 끝 순서로 지나고 LLM으로 돌아가지 않는다">
+            <defs><marker id="gr-a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs><path class="gr-e" d="M64 76.0 L76 76.0" marker-end="url(#gr-a4)"/><path class="gr-e" d="M208 76.0 L242 76.0" marker-end="url(#gr-a4)"/><path class="gr-e" d="M374 76.0 L408 76.0" marker-end="url(#gr-a4)"/><path class="gr-e" d="M476 40 C 450 4, 170 4, 144 36" style="stroke: var(--line-normal)"/><path class="gr-e" d="M476 112 L476 146" marker-end="url(#gr-a4)"/><path class="gr-e" d="M144 112 L144 162.0" style="stroke: var(--line-normal)"/><path class="gr-e" d="M412 186.0 L188 186.0" marker-end="url(#gr-a4)"/><rect class="gr-term" x="4" y="56.0" width="60" height="40" rx="20"/><text class="gr-t" x="34" y="81.0">시작</text><rect class="gr-term" x="104" y="166.0" width="80" height="40" rx="20"/><text class="gr-t" x="144" y="191.0">끝</text><rect class="gr-node on" x="80" y="40" width="128" height="72" rx="14"/><svg class="gr-ic on" x="133" y="50" width="22" height="22"><use href="#i-bot"/></svg><text class="gr-t b" x="144" y="96">LLM</text><rect class="gr-node " x="246" y="40" width="128" height="72" rx="14"/><svg class="gr-ic" x="299" y="50" width="22" height="22"><use href="#i-wrench"/></svg><text class="gr-t b" x="310" y="96">도구 실행</text><rect class="gr-node " x="412" y="40" width="128" height="72" rx="14"/><svg class="gr-ic" x="465" y="50" width="22" height="22"><use href="#i-clipboard-pen"/></svg><text class="gr-t b" x="476" y="96">기록</text><rect class="gr-node warn" x="412" y="150" width="128" height="72" rx="14"/><svg class="gr-ic" x="465" y="160" width="22" height="22"><use href="#i-headset"/></svg><text class="gr-t b" x="476" y="206">상담원</text><circle class="nb" cx="204" cy="44" r="11"/><text class="nb-t" x="204" y="49" style="font-size: 14px">1</text><circle class="nb" cx="370" cy="44" r="11"/><text class="nb-t" x="370" y="49" style="font-size: 14px">2</text><circle class="nb" cx="536" cy="44" r="11"/><text class="nb-t" x="536" y="49" style="font-size: 14px">3</text><circle class="nb" cx="536" cy="154" r="11"/><text class="nb-t" x="536" y="159" style="font-size: 14px">4</text><circle class="nb" cx="180" cy="168.0" r="11"/><text class="nb-t" x="180" y="173.0" style="font-size: 14px">5</text>
           </svg>
         </div>
       </div>
