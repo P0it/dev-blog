@@ -4,7 +4,7 @@ slug: mcp-server-python-sdk-auth-basics
 excerpt: 사내 티켓 시스템을 Claude 앱과 사내 Agent에서 함께 쓰게 하려면 MCP 서버를 하나 만들면 됩니다. 공식 Python SDK로 함수를 도구로 내놓는 법, Inspector로 확인하는 법, OAuth로 사용자를 확인하고 권한 안에서만 실행하는 법까지 봅니다.
 tags: [MCP, AI Agent, OAuth, Python]
 category: ai
-cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/mcp-server-python-sdk-auth-basics-mwvv2xoy.jpg
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/mcp-server-python-sdk-auth-basics-mx49r8fy.jpg
 series: agent-basics
 series_order: 13
 ---
@@ -41,6 +41,9 @@ series_order: 13
 .post-page .rw-actor b { font-weight: 700; }
 .post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
 .post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그림 이름표 — 핵심 흐름 그림 하나에서만 아이콘 대신 ソコスト 그림(2026-12-01 "여백 잘라서 적극 사용"). 그림은 밝은 판 위에 */
+.post-page .rw-actor img.ill { display: block; width: 66px; height: 66px; object-fit: contain; padding: 6px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: #f7f7f4; }
+.post-page .rw-actor.new img.ill { border-color: var(--fg-primary-strong); }
 /* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
 .post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
 .post-page .sq-m.c12 { grid-column: 1 / 3; }
@@ -361,11 +364,11 @@ series_order: 13
   .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
   .post-page .sq, .post-page .sq-round { row-gap: 22px; }
   .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .rw-actor img.ill { width: 58px; height: 58px; }
   .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
 }
 </style>
 <svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
-<symbol id="i-database" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3" /> <path d="M3 5V19A9 3 0 0 0 21 19V5" /> <path d="M3 12A9 3 0 0 0 21 12" /></g></symbol>
 <symbol id="i-key-round" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /> <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" /></g></symbol>
 <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2" /> <rect width="20" height="8" x="2" y="14" rx="2" ry="2" /> <line x1="6" x2="6.01" y1="6" y2="6" /> <line x1="6" x2="6.01" y1="18" y2="18" /></g></symbol>
 <symbol id="i-user-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15H6a4 4 0 0 0-4 4v2" /> <path d="m14.305 16.53.923-.382" /> <path d="m15.228 13.852-.923-.383" /> <path d="m16.852 12.228-.383-.923" /> <path d="m16.852 17.772-.383.924" /> <path d="m19.148 12.228.383-.923" /> <path d="m19.53 18.696-.382-.924" /> <path d="m20.772 13.852.924-.383" /> <path d="m20.772 16.148.924.383" /> <circle cx="18" cy="15" r="3" /> <circle cx="9" cy="7" r="4" /></g></symbol>
@@ -380,9 +383,9 @@ series_order: 13
     <p class="rw-ans">Host가 물으면 도구 목록을 알려 주고 실행을 요청하면 함수를 실행해 결과를 돌려줍니다.</p>
     <figure data-figure data-thumb>
       <div class="sq">
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-user-cog"/></svg><b>Host</b><small>Claude 앱 · 사내 Agent</small></div>
-        <div class="rw-actor new"><svg aria-hidden="true"><use href="#i-server"/></svg><b>티켓 MCP 서버</b><small>우리가 만듦</small></div>
-        <div class="rw-actor"><svg aria-hidden="true"><use href="#i-database"/></svg><b>티켓 시스템</b><small>기존 API</small></div>
+        <div class="rw-actor"><img class="ill" src="/illustrations/socost/program.svg" alt=""><b>Host</b><small>Claude 앱 · 사내 Agent</small></div>
+        <div class="rw-actor new"><img class="ill" src="/illustrations/socost/server-work.svg" alt=""><b>티켓 MCP 서버</b><small>우리가 만듦</small></div>
+        <div class="rw-actor"><img class="ill" src="/illustrations/socost/cloud-data.svg" alt=""><b>티켓 시스템</b><small>기존 API</small></div>
         <div class="sq-m c12 r"><span class="rw-msg"><i><b>Host → 티켓 MCP 서버</b> · tools/list</i>무엇을 할 수 있나요?</span><span class="sq-arr"></span></div>
         <div class="sq-m c12 l"><span class="rw-msg"><i><b>티켓 MCP 서버 → Host</b> · 목록</i>search_tickets · get_ticket · add_comment</span><span class="sq-arr"></span></div>
         <div class="sq-m c12 r"><span class="rw-msg"><i><b>Host → 티켓 MCP 서버</b> · tools/call</i>get_ticket("T-1042")</span><span class="sq-arr"></span></div>

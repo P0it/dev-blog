@@ -4,7 +4,7 @@ slug: langgraph-state-node-edge-basics
 excerpt: Agent 반복문에 맡기면 LLM이 지켜야 할 순서를 건너뛸 수 있습니다. LangGraph로 흐름을 상태·노드·엣지로 그려서, 꼭 지킬 순서는 코드가 정하고 판단이 필요한 곳만 LLM에게 맡기는 법과 checkpointer로 멈췄다 이어 가는 법을 봅니다.
 tags: [LangGraph, AI Agent, 워크플로, Python]
 category: ai
-cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/langgraph-state-node-edge-basics-mwvuu4r9.jpg
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/langgraph-state-node-edge-basics-mx49qu51.jpg
 series: agent-basics
 series_order: 10
 ---
@@ -41,6 +41,9 @@ series_order: 10
 .post-page .rw-actor b { font-weight: 700; }
 .post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
 .post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그림 이름표 — 핵심 흐름 그림 하나에서만 아이콘 대신 ソコスト 그림(2026-12-01 "여백 잘라서 적극 사용"). 그림은 밝은 판 위에 */
+.post-page .rw-actor img.ill { display: block; width: 66px; height: 66px; object-fit: contain; padding: 6px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: #f7f7f4; }
+.post-page .rw-actor.new img.ill { border-color: var(--fg-primary-strong); }
 /* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
 .post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
 .post-page .sq-m.c12 { grid-column: 1 / 3; }
@@ -361,6 +364,7 @@ series_order: 10
   .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
   .post-page .sq, .post-page .sq-round { row-gap: 22px; }
   .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .rw-actor img.ill { width: 58px; height: 58px; }
   .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
 }
 </style>
@@ -376,16 +380,8 @@ series_order: 10
     <h2>Agent 반복문을 그림으로 그리면 어떻게 생겼나요?</h2>
     <p class="rw-ans">칸 두 개와 화살표 네 개입니다. LLM 칸과 도구 칸 사이를 오가다가 끝으로 빠집니다.</p>
     <figure data-figure data-thumb>
-      <svg class="gr" viewBox="0 0 560 300" role="img" aria-label="LLM 칸과 도구 칸을 오가는 Agent 그래프">
-        <defs><marker id="gr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-        <rect class="gr-term" x="20" y="125" width="80" height="44" rx="22"/><text class="gr-t" x="60" y="152">시작</text>
-        <rect class="gr-node on" x="180" y="115" width="140" height="64" rx="14"/><text class="gr-t b" x="250" y="142">LLM 칸</text><text class="gr-t s" x="250" y="163">llm</text>
-        <rect class="gr-node" x="390" y="30" width="150" height="64" rx="14"/><text class="gr-t b" x="465" y="57">도구 칸</text><text class="gr-t s" x="465" y="78">tools</text>
-        <rect class="gr-term" x="420" y="225" width="80" height="44" rx="22"/><text class="gr-t" x="460" y="252">끝</text>
-        <path class="gr-e" d="M106 147 L174 147" marker-end="url(#gr-a)"/>
-        <path class="gr-e" d="M326 132 C 360 110, 370 80, 384 68" marker-end="url(#gr-a)"/><text class="gr-t s" x="300" y="88" style="text-anchor: end">도구 부탁이면</text>
-        <path class="gr-e" d="M400 98 C 380 140, 360 150, 328 152" marker-end="url(#gr-a)"/><text class="gr-t s l" x="388" y="140">결과를 붙여</text>
-        <path class="gr-e" d="M300 185 C 340 230, 380 245, 414 247" marker-end="url(#gr-a)"/><text class="gr-t s l" x="250" y="232">답이면</text>
+      <svg class="gr" viewBox="0 0 560 320" role="img" aria-label="LLM 칸과 도구 칸을 오가는 Agent 그래프">
+        <defs><marker id="gr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs><path class="gr-e" d="M90 162 L154 162" marker-end="url(#gr-a)"/><path class="gr-e" d="M290 126 C 320 96, 346 80, 374 74" marker-end="url(#gr-a)"/><path class="gr-e" d="M392 132 C 372 162, 340 176, 296 180" marker-end="url(#gr-a)"/><path class="gr-e" d="M268 220 C 300 262, 350 274, 404 274" marker-end="url(#gr-a)"/><rect class="gr-term" x="10" y="140" width="80" height="44" rx="22"/><text class="gr-t" x="50" y="167">시작</text><rect class="gr-node on" x="160" y="104" width="130" height="116" rx="14"/><rect class="ill-plate" x="168" y="112" width="114" height="70" rx="8"/><image href="/illustrations/socost/ai-robot.svg" x="172" y="115" width="106" height="64"/><text class="gr-t b" x="225.0" y="206">LLM 칸</text><rect class="gr-node " x="380" y="16" width="140" height="116" rx="14"/><rect class="ill-plate" x="388" y="24" width="124" height="70" rx="8"/><image href="/illustrations/socost/server-work.svg" x="392" y="27" width="116" height="64"/><text class="gr-t b" x="450.0" y="118">도구 칸</text><rect class="gr-term" x="410" y="252" width="80" height="44" rx="22"/><text class="gr-t" x="450" y="279">끝</text><text class="gr-t s" x="364" y="40" style="text-anchor: end">도구 부탁이면</text><text class="gr-t s l" x="352" y="204">결과를 붙여</text><text class="gr-t s" x="250" y="274" style="text-anchor: end">답이면</text>
       </svg>
       <figcaption>LLM 칸에서 나가는 화살표가 둘입니다. 도구 부탁이면 도구 칸으로, 답이면 끝으로 갑니다. 지금까지 짠 반복문이 바로 이 모양입니다.</figcaption>
     </figure>
