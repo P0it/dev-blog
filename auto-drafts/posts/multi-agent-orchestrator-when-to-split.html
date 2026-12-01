@@ -280,6 +280,7 @@ series_order: 14
 .post-page .rw table.dbt th { background: var(--bg-subtle); font-size: 12px; color: var(--fg-neutral); }
 .post-page .rw table.dbt th, .post-page .rw table.dbt td { padding: 6px 8px; border-bottom: 1px solid var(--line-subtle); white-space: nowrap; }
 .post-page .rw table.dbt tr.on td { background: color-mix(in srgb, #ffcc00 32%, var(--bg-base)); font-weight: 700; color: var(--fg-strong); }
+.post-page .rw table.dbt.wrap th, .post-page .rw table.dbt.wrap td { white-space: normal; } /* 글이 긴 칸(질문 문장)은 줄바꿈 — 폰에서 넘치지 않게 */
 /* 원문 펜 메모의 지우는 줄(빨간 취소선) */
 .post-page .rc-paper s { text-decoration: line-through 2px #d4553f; color: #999; }
 /* 세 칸 나란히 — 같은 대상을 세 가지로 다룬 작은 그림 여러 장(제목은 HTML) */
@@ -312,10 +313,29 @@ series_order: 14
 .post-page .gr .hc.chg { fill: color-mix(in srgb, #ffcc00 40%, var(--bg-base)); stroke: #c9a200; }
 .post-page .gr .hc.none { fill: none; stroke-dasharray: 4 3; }
 .post-page .gr .mono { font-family: var(--font-mono); }
+/* 시간 폭포 — 단계마다 언제 시작해 얼마나 걸렸나(지연 예산). 막대는 앞 단계가 끝난 곳에서 시작, 빨간 점선은 목표.
+   .wf 에 --max(가로 끝 초)·--goal(목표 초), 막대 i 에 --s(시작)·--w(걸린 시간). LLM 단계는 .on */
+.post-page .wf { --max: 4; --goal: 2; display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 10px 12px; align-items: center; line-height: 1.4; }
+.post-page .wf-r { display: contents; }
+.post-page .wf-r > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .wf-r > em { font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .wf-t { position: relative; height: 24px; background: repeating-linear-gradient(90deg, var(--line-subtle) 0 1px, transparent 1px calc(100% / var(--max))); }
+.post-page .wf-t i { position: absolute; top: 0; bottom: 0; left: calc(var(--s) / var(--max) * 100%); width: max(4px, calc(var(--w) / var(--max) * 100%)); border-radius: 5px; background: color-mix(in srgb, var(--fg-alternative) 35%, var(--bg-base)); }
+.post-page .wf-t i.on { background: color-mix(in srgb, rgb(105, 197, 170) 55%, var(--bg-base)); }
+.post-page .wf-t::after { content: ""; position: absolute; top: -7px; bottom: -7px; left: calc(var(--goal) / var(--max) * 100%); border-left: 2px dashed #d4553f; }
+.post-page .wf-ax { grid-column: 2; position: relative; height: 18px; font-size: 12px; color: var(--fg-alternative); font-variant-numeric: tabular-nums; }
+.post-page .wf-ax span { position: absolute; top: 0; left: calc(var(--s) / var(--max) * 100%); transform: translateX(-50%); white-space: nowrap; }
+.post-page .wf-pen { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; font-weight: 600; color: #d4553f; }
+/* 이름 칩 무더기 — 켜 둔 도구·설정 이름이 몇 개인지 한눈에(다 켬 vs 필요한 것만) */
+.post-page .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.post-page .chips span { padding: 2px 8px; border: 1px solid var(--line-normal); border-radius: 6px; background: var(--bg-base); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg-neutral); }
+.post-page .chips span.on { border-color: var(--fg-primary-strong); color: var(--fg-strong); font-weight: 600; }
 /* 실사 사진 줄 — 저작권 자유 사진(CC BY 등)을 같은 칸에 나란히(2026-11-30 "진짜 실사가 있으면 더 좋다").
-   바탕색을 깔지 않는다 — contain 으로 남는 칸이 회색 띠로 보였다(2026-12-01). 사진이 적을수록 키를 키운다(1장 280 · 2장 220 · 3장 200). */
+   바탕색을 깔지 않는다 — contain 으로 남는 칸이 회색 띠로 보였다(2026-12-01). 2장 220 · 3장 200 높이(1장은 아래 규칙). */
 .post-page .ph { --n: 3; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
 .post-page .ph-i img { display: block; width: 100%; height: calc(160px + 120px / var(--n)); object-fit: contain; }
+/* 1장이면 높이를 묶지 않고 글 폭을 다 쓴다 — 고정 높이에 맞춰 줄어 작아 보였다(2026-12-01). 세로로 긴 사진만 480px 에서 멈춘다 */
+.post-page .ph:has(> .ph-i:only-child) .ph-i img { height: auto; max-height: 480px; }
 .post-page .ph-i span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; text-align: center; color: var(--fg-neutral); }
 @media (max-width: 560px) {
   /* 폰에서 칸 수를 3으로 묶어 두면 1장짜리가 3분의 1 폭으로 줄고 왼쪽에 붙었다(2026-12-01) — 원고의 --n 을 따른다 */
