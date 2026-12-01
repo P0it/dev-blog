@@ -1,0 +1,563 @@
+---
+title: CLAUDE.md에는 무엇을 적어야 할까요?
+slug: claude-md-what-to-write-signpost
+excerpt: CLAUDE.md를 길게 쓸수록 정작 지킬 규칙이 묻힙니다. 코드로 알 수 없는 것만 남기는 기준, 자세한 문서는 경로만 적는 안내판 방식(@ 가져오기와의 차이), 폴더별 규칙과 스킬이 들어오는 때, 예외 없는 규칙은 hook으로, 도구는 필요한 것만 켜기를 다룹니다.
+tags: [Claude Code, CLAUDE.md, 컨텍스트, MCP, 하네스]
+category: ai
+series: agent-at-work
+series_order: 12
+cover_image: https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/thumbs/claude-md-what-to-write-signpost-mx3xurwm.jpg
+---
+<!-- page -->
+<!-- Agent를 일하게 만들기 12편 — 계획 docs/series/agent-at-work.md, 절차 /basics -->
+<style>
+/* AI Agent, 기초부터 하나씩(agent-basics) 공통 스타일 — npm run basics -- restyle 이 각 원고의 첫 <style> 에 구워 넣는다.
+   고치면 restyle 로 시리즈 전체를 다시 굽는다. 규약: docs/series/agent-basics.md "형식" · .claude/commands/basics.md */
+/* ── 틀: 모든 블록이 같은 왼쪽 선·같은 폭. 시선은 위에서 아래로만 간다 ── */
+.post-page .rw { max-width: 680px; margin: 0 auto; padding: clamp(40px, 7vw, 88px) 20px 120px; font-family: var(--font-sans); font-size: clamp(17px, 1.6vw, 18px); line-height: 1.85; color: var(--fg-normal); word-break: keep-all; }
+.post-page .rw *, .post-page .rw *::before, .post-page .rw *::after { box-sizing: border-box; }
+.post-page .rw p { margin: 0 0 1.5em; }
+.post-page .rw strong { color: var(--fg-strong); font-weight: 700; }
+.post-page .rw h1 { margin: 0 0 28px; font-family: var(--font-display); font-size: clamp(30px, 5.2vw, 44px); font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--fg-strong); }
+.post-page .rw .rw-lead { font-size: clamp(18px, 2vw, 20px); line-height: 1.8; margin-bottom: 0; }
+
+/* ── 섹션: 작은 질문 → 큰 답 한 줄 ── */
+.post-page .rw section { margin-top: clamp(104px, 13vw, 144px); }
+.post-page .rw h2 { margin: 0 0 16px; font-family: var(--font-sans); font-size: clamp(18px, 2vw, 20px); font-weight: 600; line-height: 1.5; letter-spacing: 0; color: var(--fg-neutral); }
+.post-page .rw .rw-ans { margin: 0 0 40px; font-family: var(--font-display); font-size: clamp(25px, 3.9vw, 33px); font-weight: 700; line-height: 1.38; letter-spacing: -0.02em; color: var(--fg-strong); }
+
+/* ── 그림: 세로 줄(나 · Agent · LLM)마다 한 사람. 글은 보낸 줄에서 받는 줄로 간다 ── */
+.post-page .rw figure { margin: 8px 0 48px; }
+.post-page .rw figcaption { margin-top: 18px; font-size: 14.5px; line-height: 1.7; color: var(--fg-neutral); }
+.post-page .sq { --life: color-mix(in srgb, var(--fg-alternative) 45%, transparent); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 30px;
+  background: linear-gradient(var(--life), var(--life)) calc(100% / 6) 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 50% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) calc(500% / 6) 0 / 1.5px 100% no-repeat; }
+.post-page .sq.agent { position: relative; isolation: isolate; padding-top: 30px; }
+.post-page .sq.agent::before { content: ""; position: absolute; z-index: -1; inset: 0 -6px -10px calc(100% / 3 - 6px); border-radius: 18px; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sq.agent::after { content: "Agent"; position: absolute; top: 4px; left: calc(100% / 3 + 6px); font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--fg-primary-strong); }
+.post-page .sq.agent .rw-actor { background: transparent; }
+.post-page .sq.two { grid-template-columns: repeat(2, minmax(0, 1fr)); background: linear-gradient(var(--life), var(--life)) 25% 0 / 1.5px 100% no-repeat, linear-gradient(var(--life), var(--life)) 75% 0 / 1.5px 100% no-repeat; }
+.post-page .rw-actor { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-bottom: 18px; background: var(--bg-base); text-align: center; font-size: 14px; line-height: 1.4; color: var(--fg-strong); }
+.post-page .rw-actor svg { width: 44px; height: 44px; padding: 9px; border: 1.5px solid var(--line-normal); border-radius: 50%; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw-actor b { font-weight: 700; }
+.post-page .rw-actor small { font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw-actor.new svg { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 글 한 장 = 상자 + 그 아래 화살표(보낸 줄 → 받는 줄) */
+.post-page .sq-m { display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; }
+.post-page .sq-m.c12 { grid-column: 1 / 3; }
+.post-page .sq-m.c23 { grid-column: 2 / 4; }
+.post-page .rw-msg { max-width: 100%; padding: 10px 14px 11px; border: 1px solid var(--line-normal); border-radius: 10px; background: var(--bg-base); color: var(--fg-strong); font-size: 13.5px; line-height: 1.5; }
+.post-page .rw-msg i { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw-msg small { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--line-normal); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw-msg.ask { border-color: var(--fg-primary-strong); }
+.post-page .rw-msg.ask i { color: var(--fg-primary-strong); }
+.post-page .rw-msg.ans { border: 1.5px solid var(--fg-strong); }
+.post-page .rw-msg.ans i { color: var(--fg-strong); }
+.post-page .sq-arr { position: relative; align-self: stretch; margin: 0 25%; height: 0; border-top: 1.5px solid var(--fg-neutral); }
+.post-page .sq-arr::after { content: ""; position: absolute; top: -5.5px; border: 4.75px solid transparent; }
+.post-page .sq-m.r .sq-arr::after { right: -1px; border-right-width: 0; border-left-color: var(--fg-neutral); }
+.post-page .sq-m.l .sq-arr::after { left: -1px; border-left-width: 0; border-right-color: var(--fg-neutral); }
+/* Agent 줄 위에서 일어나는 일(도구 실행) */
+.post-page .sq-act { grid-column: 1 / -1; justify-self: center; display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px 5px 9px; border-radius: 999px; background: var(--bg-primary-tint); font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--fg-strong); }
+.post-page .sq-act svg { flex: none; width: 15px; height: 15px; color: var(--fg-primary-strong); }
+.post-page .sq-act.off { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .sq-act.off svg { color: var(--fg-alternative); }
+/* 한 바퀴 묶음 — 세로 줄을 그대로 물려받는다 */
+.post-page .sq-round { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: subgrid; row-gap: 30px; padding: 36px 0 22px; }
+.post-page .sq-round::before { content: ""; position: absolute; inset: 0 calc(100% / 6 - 26px) 0 calc(100% / 3 - 4px); border: 1.5px dashed var(--line-normal); border-radius: 14px; pointer-events: none; }
+.post-page .sq-round::after { content: attr(data-label); position: absolute; top: -10px; left: calc(100% / 3 + 8px); padding: 0 7px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+
+.post-page .rw blockquote { margin: 0 0 1.5em; padding: 0; border: 0; font-family: var(--font-display); font-size: clamp(19px, 2.4vw, 22px); font-weight: 600; line-height: 1.6; color: var(--fg-strong); }
+.post-page .rw blockquote cite { display: block; margin-top: 8px; font-family: var(--font-sans); font-size: 14px; font-style: normal; font-weight: 400; color: var(--fg-neutral); }
+.post-page .rw .rw-refs { margin: 0; padding-left: 1.2em; font-size: 15.5px; line-height: 1.8; }
+.post-page .rw .rw-refs li { margin: 0 0 6px; }
+/* 다음 토큰 후보 막대 */
+/* 막대 그림 — 이름·막대·값 세 칸을 그림 전체가 함께 맞춰, 이름과 값은 한 줄로(어설픈 줄바꿈 방지, 2026-11-26) */
+.post-page .pb { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; align-items: center; gap: 12px 14px; max-width: 560px; line-height: 1.4; }
+.post-page .pb-in { grid-column: 1 / -1; margin: 0 0 6px; font-size: 15px; color: var(--fg-strong); }
+.post-page .pb-in b { padding: 1px 8px; border: 1.5px dashed var(--fg-primary-strong); border-radius: 6px; color: var(--fg-primary-strong); }
+.post-page .pb-r { display: contents; font-size: 14.5px; }
+.post-page .pb-r span, .post-page .pb-r em { white-space: nowrap; font-size: 14.5px; }
+.post-page .pb-r span:first-child { font-weight: 600; color: var(--fg-strong); }
+.post-page .pb-r i { display: block; height: 14px; width: var(--w); border-radius: 4px; background: var(--line-normal); }
+.post-page .pb-r.on i { background: var(--fg-primary-strong); }
+.post-page .pb-r em { font-style: normal; font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-size: 13px; color: var(--fg-neutral); text-align: right; }
+/* 도구 목록 카드 */
+.post-page .tl { display: grid; gap: 14px; }
+.post-page .tl-c { position: relative; padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; background: var(--bg-base); font-size: 14.5px; line-height: 1.65; }
+.post-page .tl-c.on { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .tl-c.on::after { content: "LLM이 고른 도구"; position: absolute; top: -11px; right: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12px; font-weight: 700; line-height: 20px; color: var(--fg-primary-strong); }
+.post-page .tl-c dl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.post-page .tl-c dt { font-size: 12.5px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .tl-c dd { margin: 0; color: var(--fg-strong); }
+/* 응답 두 가지 */
+.post-page .rs { display: grid; gap: 14px; }
+.post-page .rs-c { padding: 14px 16px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14px; line-height: 1.7; }
+.post-page .rs-c.ask { border-color: var(--fg-primary-strong); }
+.post-page .rs-c > b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--fg-neutral); }
+.post-page .rs-c.ask > b { color: var(--fg-primary-strong); }
+.post-page .rs-c .rs-j { margin: 0; font-family: var(--font-mono); font-size: 13px; line-height: 1.75; color: var(--fg-strong); white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+.post-page .rs-c .rs-hl { padding: 1px 3px; border-radius: 4px; background: var(--bg-primary-tint); color: inherit; font-weight: 700; }
+.post-page .rw .after { margin-top: 40px; }
+.post-page .rw table { width: 100%; margin: 8px 0 40px; border-collapse: collapse; font-size: 15px; line-height: 1.6; }
+.post-page .rw th, .post-page .rw td { padding: 11px 12px 11px 0; border-bottom: 1px solid var(--line-normal); text-align: left; vertical-align: top; }
+.post-page .rw th { font-size: 13px; font-weight: 700; color: var(--fg-neutral); }
+.post-page .rw td:first-child { color: var(--fg-strong); }
+.post-page .rw td code { overflow-wrap: anywhere; }
+.post-page .rw-msg.err { border-color: #d4553f; }
+.post-page .rw-msg.err i { color: #d4553f; }
+.post-page .rw-msg u { text-decoration: none; font-family: var(--font-mono); font-size: 11.5px; color: var(--fg-neutral); }
+/* 코드 ↔ 설명 색 짝 — 예시 코드의 키와 아래 설명의 같은 낱말을 같은 색으로(POSTING 2-1, 색표는 docs/series/agent-basics.md) */
+.post-page .rw { --ck-blue: #2f6fdb; --ck-green: #12805c; --ck-violet: #7a4fd6; --ck-orange: #c0641b; --ck-pink: #b03a6f; --ck-cyan: #0e7490; --ck-brown: #946200; --ck-red: #c62828; --ck-olive: #637000; }
+[data-theme="dark"] .post-page .rw { --ck-blue: #7aa7ff; --ck-green: #4fd1a1; --ck-violet: #b79bff; --ck-orange: #f0a35e; --ck-pink: #f08bbb; --ck-cyan: #5fd0e6; --ck-brown: #e2b65c; --ck-red: #ff8a80; --ck-olive: #c3d36a; }
+.post-page .ck-blue, .post-page .ck-user { --ck: var(--ck-blue); } .post-page .ck-green, .post-page .ck-asst { --ck: var(--ck-green); }
+.post-page .ck-violet, .post-page .ck-sys { --ck: var(--ck-violet); } .post-page .ck-orange, .post-page .ck-max { --ck: var(--ck-orange); }
+.post-page .ck-pink, .post-page .ck-msg { --ck: var(--ck-pink); } .post-page .ck-cyan { --ck: var(--ck-cyan); } .post-page .ck-brown { --ck: var(--ck-brown); }
+.post-page .ck-red { --ck: var(--ck-red); } .post-page .ck-olive { --ck: var(--ck-olive); }
+.post-page .rs-j .ck { color: var(--ck); font-weight: 700; }
+.post-page .rw code.ck { padding: 0.12em 0.42em; border-radius: 5px; background: color-mix(in srgb, var(--ck) 12%, transparent); color: var(--ck); font-family: var(--font-mono); font-size: 0.86em; font-weight: 600; }
+.post-page .rw .ck-t { color: var(--ck) !important; font-weight: 700; }
+.post-page .rw mark code { background: none; padding: 0; }
+/* 요청 칸 안의 메시지 줄 */
+.post-page .rw-msg .mr { display: block; margin-top: 4px; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 12.5px; }
+.post-page .rw-msg .mr b { margin-right: 6px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .rw-msg .mr.new { border: 1.5px solid var(--fg-strong); }
+/* 메시지 목록 — 호출마다 실려 가는 칸 */
+.post-page .ml { display: grid; gap: 22px; }
+.post-page .ml-call { position: relative; padding: 26px 14px 14px; border: 1.5px dashed var(--line-normal); border-radius: 14px; }
+.post-page .ml-call::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .ml-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 10px; border: 1px solid var(--line-normal); border-radius: 9px; background: var(--bg-base); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-row + .ml-row { margin-top: 6px; }
+.post-page .ml-row > span { min-width: 0; }
+.post-page .ml-row b { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--fg-neutral); }
+.post-page .ml-row.new { border: 1.5px solid var(--fg-strong); }
+.post-page .ml-row.miss { border-style: dashed; color: var(--fg-alternative); }
+.post-page .ml-out { margin-top: 10px; padding: 7px 10px; border-radius: 9px; background: var(--bg-primary-tint); font-size: 14px; line-height: 1.55; color: var(--fg-strong); }
+.post-page .ml-out.err { background: color-mix(in srgb, #d4553f 14%, transparent); }
+.post-page .ml-out i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--fg-neutral); margin-right: 8px; }
+/* 이름표 단 카드(좋은 예·나쁜 예 등) */
+.post-page .cx { display: grid; gap: 22px; }
+.post-page .cx-c { position: relative; padding: 22px 16px 14px; border: 1px solid var(--line-normal); border-radius: 12px; font-size: 14.5px; line-height: 1.7; color: var(--fg-strong); }
+.post-page .cx-c::before { content: attr(data-label); position: absolute; top: -11px; left: 14px; padding: 0 8px; border-radius: 6px; background: var(--bg-base); font-size: 12.5px; font-weight: 700; line-height: 20px; color: var(--fg-neutral); }
+.post-page .cx-c.good { border: 1.5px solid var(--fg-primary-strong); }
+.post-page .cx-c.good::before { color: var(--fg-primary-strong); }
+.post-page .cx-c.bad { border: 1.5px dashed #d4553f; }
+.post-page .cx-c.bad::before { color: #d4553f; }
+.post-page .cx-c p { margin: 0 0 6px; }
+.post-page .cx-c small { display: block; margin-top: 8px; font-size: 13px; color: var(--fg-neutral); }
+/* 가로 블록 띠(프롬프트 앞부분·캐시) */
+.post-page .bk { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 14px 12px; line-height: 1.4; }
+.post-page .bk-row { display: contents; font-size: 13px; }
+.post-page .bk-row > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .bk-bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; }
+.post-page .bk-bar i { display: grid; place-items: center; flex: var(--f) 1 0; min-width: 0; padding: 0 4px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--fg-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--bg-subtle); border-right: 2px solid var(--bg-base); }
+.post-page .bk-bar i.c { background: var(--bg-primary-tint); }
+.post-page .bk-bar i.free { background: none; border: 1.5px dashed var(--line-normal); color: var(--fg-alternative); }
+.post-page .bk-bar i.n { background: color-mix(in srgb, #ffcc00 30%, transparent); }
+.post-page .bk-key { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 4px; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .bk-key b { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+/* 스트리밍 조각 */
+.post-page .st { display: grid; gap: 10px; }
+.post-page .st-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 10px; align-items: center; font-size: 13px; }
+.post-page .st-row > span { font-family: var(--font-mono); color: var(--fg-neutral); }
+.post-page .st-row div { display: flex; flex-wrap: wrap; gap: 4px; }
+.post-page .st-row u { text-decoration: none; padding: 3px 7px; border: 1px solid var(--line-normal); border-radius: 6px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .st-row u.on { border-color: var(--fg-primary-strong); background: var(--bg-primary-tint); }
+/* 그래프 그림 */
+.post-page .gr { display: block; width: 100%; max-width: 600px; height: auto; margin: 0 auto; }
+.post-page .gr .gr-node { fill: var(--bg-base); stroke: var(--line-normal); stroke-width: 1.5; }
+.post-page .gr .gr-node.on { stroke: var(--fg-primary-strong); stroke-width: 2; fill: var(--bg-primary-tint); }
+.post-page .gr .gr-node.warn { stroke: #d4553f; stroke-width: 2; }
+.post-page .gr .gr-term { fill: var(--bg-subtle); stroke: var(--line-normal); }
+.post-page .gr .gr-e { fill: none; stroke: var(--fg-neutral); stroke-width: 1.6; }
+.post-page .gr .gr-e.dash { stroke-dasharray: 5 4; stroke: var(--fg-primary-strong); }
+.post-page .gr .gr-head { fill: var(--fg-neutral); }
+.post-page .gr .gr-t { font-family: var(--font-sans); font-size: 14px; fill: var(--fg-strong); text-anchor: middle; }
+.post-page .gr .gr-t.b { font-weight: 700; font-size: 15px; }
+.post-page .gr .gr-t.s { font-size: 12.5px; fill: var(--fg-neutral); }
+.post-page .gr .gr-t.l { text-anchor: start; }
+/* 노선도 — 순서가 정해진 흐름을 상자 대신 선과 역으로. 선·테두리는 회색 2~2.5px(2026-11-30 "테두리나 선은 저렇게 안 진해도 돼")(POSTING 5-9, 2026-11-30 "상자 흐름도는 AI 슬롭"). LLM 역만 초록, 조건부 갈래는 회색 점선 */
+.post-page .gr .ln { fill: none; stroke: var(--fg-neutral); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.post-page .gr .ln.opt { stroke: var(--fg-alternative); stroke-width: 2; stroke-dasharray: 6 6; }
+.post-page .gr .stn { fill: var(--bg-base); stroke: var(--fg-neutral); stroke-width: 2; }
+/* 역 바탕은 불투명해야 한다 — 반투명 초록(--bg-primary-tint)이면 뒤로 지나가는 선이 원 안에 비친다(2026-11-30 지적) */
+.post-page .gr .stn.on { fill: color-mix(in srgb, rgb(105, 197, 170) 16%, var(--bg-base)); stroke: var(--fg-primary-strong); stroke-width: 2.5; }
+.post-page .gr .gr-ic { color: var(--fg-neutral); }
+.post-page .gr .gr-ic.on { color: var(--fg-primary-strong); }
+.post-page .gr .gr-t.pen { fill: #d4553f; font-weight: 600; }
+.post-page .gr .stn.miss { stroke: #d4553f; stroke-dasharray: 4 3; }
+/* 안 간 역 — 투명도로 흐리면 안이 비쳐 지나가는 선이 원 안에 보인다(2026-11-30 지적). 채움은 그대로 두고 테두리만 옅게 */
+.post-page .gr .stn.dim { stroke: var(--line-normal); }
+.post-page .gr .nb { fill: var(--fg-strong); }
+.post-page .gr .nb-t { fill: var(--bg-base); font-family: var(--font-sans); font-weight: 700; text-anchor: middle; }
+.post-page .bk-key span { display: inline-flex; align-items: center; gap: 5px; }
+.post-page .bk-key span svg { flex: none; width: 15px; height: 15px; color: var(--fg-neutral); }
+.post-page .rw p.bk-key { margin: 0 0 22px; }
+.post-page .sp-set > .gr { max-width: none; }
+/* 비교 구역 — 워크플로는 회색 테두리, Agent 는 세로 줄 그림과 같은 초록 바탕. 칸 사이는 점선 세로 구분선 */
+.post-page .sp-set.panel { padding: 18px 16px 10px; border: 1px solid var(--line-normal); border-radius: 14px; }
+.post-page .sp-set.panel.agent { border-color: transparent; background: color-mix(in srgb, var(--fg-primary-strong) 7%, transparent); }
+.post-page .sp-set.panel.agent > b { color: var(--fg-primary-strong); }
+.post-page .gr .gr-div { stroke: var(--line-normal); stroke-width: 1.2; stroke-dasharray: 3 5; }
+.post-page .gr .gr-t.dimt { opacity: 0.4; }
+/* 원문에 펜 메모 — 실물(영수증 등) 위에 빨간 밑줄·동그라미, 옆에 메모(POSTING 5-9 펜 메모 규칙) */
+.post-page .rc { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px 30px; align-items: center; }
+.post-page .rc-paper { padding: 18px 18px 20px; background: #fffdf4 linear-gradient(100deg, transparent 47%, rgb(0 0 0 / 0.04) 50%, transparent 53%); color: #2a2a2a; font-family: var(--font-mono); font-size: 13px; line-height: 1.8; transform: rotate(-1.5deg); box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 8px 20px rgb(0 0 0 / 0.07); }
+.post-page .rc-paper b { display: block; margin-bottom: 4px; text-align: center; font-size: 14px; }
+.post-page .rc-paper hr { margin: 8px 0; border: 0; border-top: 1px dashed #b5b5b5; }
+.post-page .rc-paper p { display: flex; justify-content: space-between; gap: 8px; margin: 0; }
+.post-page .rc-paper u { text-decoration: underline 2px #d4553f; text-underline-offset: 4px; }
+.post-page .rc-paper em { font-style: normal; font-weight: 700; padding: 0 6px; border: 2px solid #d4553f; border-radius: 50%; }
+.post-page .rc-notes { display: grid; gap: 20px; }
+.post-page .rc-note { font-size: 15.5px; font-weight: 600; line-height: 1.6; color: #d4553f; }
+.post-page .rc-note span { display: block; font-size: 14px; font-weight: 500; color: var(--fg-neutral); }
+/* 이름표 글자 뒤로 세로 줄이 지나가지 않게 글자에만 바탕을 깐다(칸 전체에 깔면 Agent 바탕 모서리가 일그러진다, 2026-11-30) */
+.post-page .sq .rw-actor b, .post-page .sq .rw-actor small { padding: 0 6px; border-radius: 4px; background: var(--bg-base); }
+.post-page .sq.agent .rw-actor:nth-child(n+2) b, .post-page .sq.agent .rw-actor:nth-child(n+2) small { background: linear-gradient(color-mix(in srgb, var(--fg-primary-strong) 7%, transparent), color-mix(in srgb, var(--fg-primary-strong) 7%, transparent)), var(--bg-base); }
+/* 글 칸 머리: 누가 → 누구 · 무엇 */
+.post-page .rw-msg i b { font-weight: 700; color: var(--fg-strong); }
+/* 도장 찍힌 영수증 — 같은 입력을 여러 번 처리한 순서를 도장 번호로 보인다(2026-11-30 처리 기록 줄이 "행과 열 같고 방향을 모르겠다"는 지적으로 바꿈) */
+.post-page .sp { display: grid; gap: 34px; }
+.post-page .sp-set > b { display: block; margin-bottom: 16px; font-size: 14.5px; font-weight: 700; color: var(--fg-strong); }
+.post-page .sp-set > b small { margin-left: 8px; font-size: 13px; font-weight: 500; color: var(--fg-neutral); }
+.post-page .sp-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.post-page .sp-slip { padding: 12px 8px 14px; background: #fffdf4; color: #2a2a2a; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12), 0 6px 14px rgb(0 0 0 / 0.06); font-family: var(--font-mono); font-size: 12px; line-height: 1.6; text-align: center; transform: rotate(-1deg); }
+.post-page .sp-slip:nth-child(2) { transform: rotate(0.8deg); }
+.post-page .sp-slip:nth-child(3) { transform: rotate(-0.4deg); }
+.post-page .sp-slip > p { margin: 2px 0 10px; font-size: 16px; font-weight: 700; }
+.post-page .sp-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 6px; padding-top: 12px; border-top: 1px dashed #b5b5b5; }
+.post-page .sp-m { --sp: #1d7a5f; position: relative; display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--sp); border-radius: 50%; color: var(--sp); font-family: var(--font-sans); font-size: 10.5px; font-weight: 700; line-height: 1.15; transform: rotate(-8deg); }
+.post-page .sp-m::after { content: attr(data-n); position: absolute; top: -8px; right: -8px; width: 19px; height: 19px; border-radius: 50%; background: #2a2a2a; color: #fff; font-size: 11px; line-height: 19px; transform: rotate(8deg); }
+.post-page .sp-m.miss { --sp: #d4553f; border-style: dashed; }
+.post-page .sp-m.miss::after { content: none; }
+.post-page .sp-pen { margin: 20px 0 0; font-size: 14.5px; font-weight: 600; line-height: 1.5; color: #d4553f; }
+@media (max-width: 480px) {
+  .post-page .sp-row { gap: 10px; }
+  .post-page .sp-slip { padding: 10px 6px 12px; }
+  .post-page .sp-slip > p { font-size: 14px; }
+  .post-page .sp-m { width: 40px; height: 40px; font-size: 10.5px; }
+}
+/* 가중치 칸과 프롬프트 종이 — 무엇이 바뀌나(바뀐 칸은 노랑, 덧붙인 칸은 초록) */
+.post-page .gr .cell { fill: var(--bg-subtle); stroke: var(--line-normal); stroke-width: 1; }
+.post-page .gr .cell.chg { fill: color-mix(in srgb, #ffcc00 50%, transparent); stroke: #c9a200; }
+.post-page .gr .cell.add { fill: color-mix(in srgb, var(--fg-primary-strong) 28%, transparent); stroke: var(--fg-primary-strong); }
+.post-page .gr .slip { fill: #fffdf4; stroke: #c9c4b4; }
+.post-page .gr .slip-l { fill: #d6d1c2; }
+.post-page .gr .slip-l.chg { fill: #f2c200; }
+.post-page .gr .ans-chip { fill: var(--bg-base); stroke: #d4553f; stroke-width: 2; }
+/* 이정표 — 상황마다 갈 길(실물 은유) */
+.post-page .gr .pole { fill: var(--fg-strong); }
+.post-page .gr .sign { fill: var(--bg-base); stroke: var(--fg-strong); stroke-width: 2; }
+/* 메신저 화면 — 사내 메신저 대화 실물. .rc 의 왼쪽 칸에 두고 오른쪽에 펜 메모 */
+.post-page .ms { padding: 14px 12px 8px; border: 1px solid var(--line-normal); border-radius: 18px; background: var(--bg-subtle); font-size: 14px; line-height: 1.55; }
+.post-page .ms > b { display: block; margin: 0 0 10px; text-align: center; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .rw .ms p { width: fit-content; max-width: 88%; margin: 0 0 8px; padding: 8px 12px; border-radius: 14px; background: var(--bg-base); color: var(--fg-strong); }
+.post-page .rw .ms p.me { margin-left: auto; background: color-mix(in srgb, #2b7bf2 14%, var(--bg-base)); }
+.post-page .ms u { text-decoration: underline 2px #d4553f; text-underline-offset: 4px; }
+.post-page .ms-btns { display: flex; gap: 8px; margin-top: 8px; }
+.post-page .ms-btns span { padding: 4px 14px; border: 1px solid var(--line-normal); border-radius: 999px; background: var(--bg-base); font-size: 13px; font-weight: 600; color: var(--fg-strong); }
+.post-page .ms-btns span.on { border-color: transparent; background: var(--fg-strong); color: var(--bg-base); }
+/* 문서 종이 — 규정·프롬프트 같은 문서 실물(영수증 종이 .rc-paper 의 문서판) */
+.post-page .rc-paper.doc { background: #ffffff; font-family: var(--font-sans); font-size: 13.5px; line-height: 1.75; transform: rotate(0.6deg); }
+.post-page .rc-paper.doc b { text-align: left; font-size: 14px; }
+.post-page .rc-paper.doc p { display: block; margin: 0 0 6px; }
+.post-page .rc-paper.doc small { display: block; margin-bottom: 8px; font-size: 12px; color: #777; }
+/* 서류 더미 — 사람마다 쌓인 건수(배정이 몰리는지) */
+.post-page .gr .tk { fill: var(--bg-base); stroke: var(--fg-neutral); stroke-width: 1.2; }
+.post-page .gr .tk.hot { stroke: #d4553f; }
+/* 달력 — 날짜 계산 실물. 주말은 회색, 공휴일 빨간 글자, 틀린 답은 빨간 점선, 맞는 답은 진한 테두리 */
+.post-page .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 560px; }
+.post-page .cal > b { padding-bottom: 2px; text-align: center; font-size: 12.5px; color: var(--fg-neutral); }
+.post-page .cal > span { min-height: 66px; padding: 6px 6px 4px; border: 1px solid var(--line-normal); border-radius: 8px; background: var(--bg-base); font-size: 13px; font-weight: 600; line-height: 1.3; color: var(--fg-strong); }
+.post-page .cal > span.we { background: var(--bg-subtle); color: var(--fg-neutral); }
+.post-page .cal > span.hd { color: #d4553f; }
+.post-page .cal > span em { display: block; margin-top: 5px; font-style: normal; font-size: 11.5px; font-weight: 700; }
+.post-page .cal > span.bad { border: 2px dashed #d4553f; }
+.post-page .cal > span.bad em { color: #d4553f; }
+.post-page .cal > span.ok { border: 2px solid var(--fg-strong); }
+.post-page .cal > span.in em { color: var(--fg-neutral); }
+/* DB 화면 표 — 정형 데이터 실물(그림 안의 표). 찾은 줄은 노랑 */
+.post-page .rw table.dbt { margin: 0; border: 1px solid var(--line-normal); border-radius: 8px; background: var(--bg-base); font-size: 13px; line-height: 1.45; }
+.post-page .rw table.dbt th { background: var(--bg-subtle); font-size: 12px; color: var(--fg-neutral); }
+.post-page .rw table.dbt th, .post-page .rw table.dbt td { padding: 6px 8px; border-bottom: 1px solid var(--line-subtle); white-space: nowrap; }
+.post-page .rw table.dbt tr.on td { background: color-mix(in srgb, #ffcc00 32%, var(--bg-base)); font-weight: 700; color: var(--fg-strong); }
+.post-page .rw table.dbt.wrap th, .post-page .rw table.dbt.wrap td { white-space: normal; } /* 글이 긴 칸(질문 문장)은 줄바꿈 — 폰에서 넘치지 않게 */
+/* 원문 펜 메모의 지우는 줄(빨간 취소선) */
+.post-page .rc-paper s { text-decoration: line-through 2px #d4553f; color: #999; }
+/* 세 칸 나란히 — 같은 대상을 세 가지로 다룬 작은 그림 여러 장(제목은 HTML) */
+.post-page .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.post-page .trio > div > b { display: block; margin-bottom: 8px; font-size: 13.5px; color: var(--fg-strong); }
+.post-page .trio > div > span { display: block; margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--fg-neutral); }
+.post-page .trio > div > span.pen { color: #d4553f; font-weight: 600; }
+.post-page .trio .gr { max-width: none; }
+/* 깔때기 층 */
+.post-page .gr .fn { fill: var(--bg-subtle); stroke: var(--line-normal); stroke-width: 1.2; }
+.post-page .gr .fn.on { fill: color-mix(in srgb, rgb(105, 197, 170) 16%, var(--bg-base)); stroke: var(--fg-primary-strong); }
+/* 문서 줄(글 줄은 회색 막대, 제목 줄은 진하게), 자르는 선 */
+.post-page .gr .dl { fill: var(--line-normal); }
+.post-page .gr .dl.h { fill: var(--fg-neutral); }
+.post-page .gr .cut { stroke: #d4553f; stroke-width: 1.6; stroke-dasharray: 5 4; }
+.post-page .gr .cut.ok { stroke: var(--fg-strong); }
+.post-page .gr .ovl { fill: color-mix(in srgb, #ffcc00 35%, transparent); }
+/* 답 화면의 출처 표시 — 문장 끝 번호 칩과 아래 출처 목록 */
+.post-page .ms sup.ci { margin-left: 2px; padding: 0 5px; border-radius: 6px; background: color-mix(in srgb, rgb(105, 197, 170) 22%, var(--bg-base)); font-size: 11px; font-weight: 700; color: var(--fg-primary-strong); vertical-align: 3px; }
+.post-page .rw .ms p.src { width: auto; max-width: none; margin: 4px 0 6px; padding: 8px 12px 6px; border-radius: 10px; background: none; border: 1px dashed var(--line-normal); font-size: 12.5px; line-height: 1.6; color: var(--fg-neutral); }
+/* 서류 도장(대외비 등)과 꼬리표 */
+.post-page .rc-paper .stamp { display: inline-block; margin-left: 8px; padding: 0 6px; border: 2px solid #d4553f; border-radius: 4px; color: #d4553f; font-size: 12px; font-weight: 800; line-height: 1.6; transform: rotate(-4deg); }
+.post-page .rc-paper .tag { display: inline-block; margin: 2px 4px 0 0; padding: 1px 8px; border: 1px solid #b9b3a3; border-radius: 999px; background: #f6f3ea; font-size: 12px; font-weight: 600; color: #555; }
+/* 저장소 테두리와 서류 칸 */
+.post-page .gr .store { fill: none; stroke: var(--fg-neutral); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.post-page .gr .docb { fill: var(--bg-base); stroke: var(--fg-neutral); stroke-width: 1.3; }
+.post-page .gr .docb.dim { stroke: var(--line-normal); }
+/* 지문(해시) 칩 — 같음은 회색, 바뀜은 노랑, 없음은 점선 */
+.post-page .gr .hc { fill: var(--bg-subtle); stroke: var(--line-normal); stroke-width: 1; }
+.post-page .gr .hc.chg { fill: color-mix(in srgb, #ffcc00 40%, var(--bg-base)); stroke: #c9a200; }
+.post-page .gr .hc.none { fill: none; stroke-dasharray: 4 3; }
+.post-page .gr .mono { font-family: var(--font-mono); }
+/* 시간 폭포 — 단계마다 언제 시작해 얼마나 걸렸나(지연 예산). 막대는 앞 단계가 끝난 곳에서 시작, 빨간 점선은 목표.
+   .wf 에 --max(가로 끝 초)·--goal(목표 초), 막대 i 에 --s(시작)·--w(걸린 시간). LLM 단계는 .on */
+.post-page .wf { --max: 4; --goal: 2; display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 10px 12px; align-items: center; line-height: 1.4; }
+.post-page .wf-r { display: contents; }
+.post-page .wf-r > span { font-size: 13px; font-weight: 700; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .wf-r > em { font-style: normal; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--fg-neutral); white-space: nowrap; }
+.post-page .wf-t { position: relative; height: 24px; background: repeating-linear-gradient(90deg, var(--line-subtle) 0 1px, transparent 1px calc(100% / var(--max))); }
+.post-page .wf-t i { position: absolute; top: 0; bottom: 0; left: calc(var(--s) / var(--max) * 100%); width: max(4px, calc(var(--w) / var(--max) * 100%)); border-radius: 5px; background: color-mix(in srgb, var(--fg-alternative) 35%, var(--bg-base)); }
+.post-page .wf-t i.on { background: color-mix(in srgb, rgb(105, 197, 170) 55%, var(--bg-base)); }
+.post-page .wf-t::after { content: ""; position: absolute; top: -7px; bottom: -7px; left: calc(var(--goal) / var(--max) * 100%); border-left: 2px dashed #d4553f; }
+.post-page .wf-ax { grid-column: 2; position: relative; height: 18px; font-size: 12px; color: var(--fg-alternative); font-variant-numeric: tabular-nums; }
+.post-page .wf-ax span { position: absolute; top: 0; left: calc(var(--s) / var(--max) * 100%); transform: translateX(-50%); white-space: nowrap; }
+.post-page .wf-pen { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; font-weight: 600; color: #d4553f; }
+/* 이름 칩 무더기 — 켜 둔 도구·설정 이름이 몇 개인지 한눈에(다 켬 vs 필요한 것만) */
+.post-page .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.post-page .chips span { padding: 2px 8px; border: 1px solid var(--line-normal); border-radius: 6px; background: var(--bg-base); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; color: var(--fg-neutral); }
+.post-page .chips span.on { border-color: var(--fg-primary-strong); color: var(--fg-strong); font-weight: 600; }
+/* 실사 사진 줄 — 저작권 자유 사진(CC BY 등)을 같은 칸에 나란히(2026-11-30 "진짜 실사가 있으면 더 좋다").
+   바탕색을 깔지 않는다 — contain 으로 남는 칸이 회색 띠로 보였다(2026-12-01). 사진이 적을수록 키를 키운다(1장 280 · 2장 220 · 3장 200). */
+.post-page .ph { --n: 3; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 12px; }
+.post-page .ph-i img { display: block; width: 100%; height: calc(160px + 120px / var(--n)); object-fit: contain; }
+.post-page .ph-i span { display: block; margin-top: 6px; font-size: 12.5px; line-height: 1.45; text-align: center; color: var(--fg-neutral); }
+@media (max-width: 560px) {
+  /* 폰에서 칸 수를 3으로 묶어 두면 1장짜리가 3분의 1 폭으로 줄고 왼쪽에 붙었다(2026-12-01) — 원고의 --n 을 따른다 */
+  .post-page .ph { gap: 10px; }
+  .post-page .ph-i img { height: calc(100px + 120px / var(--n)); }
+  .post-page .rc { grid-template-columns: minmax(0, 1fr); }
+  .post-page .rc-paper { max-width: 270px; }
+}
+@media (max-width: 480px) {
+  .post-page .gr .gr-t { font-size: 20px; } .post-page .gr .gr-t.b { font-size: 21px; } .post-page .gr .gr-t.s { font-size: 17px; }
+  .post-page .rw table { font-size: 13.5px; }
+  .post-page .rw th, .post-page .rw td { padding-right: 8px; }
+  .post-page .ml-row { grid-template-columns: 1fr; gap: 2px; }
+  .post-page .bk { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .post-page .bk-row > .bk-bar { margin-bottom: 10px; }
+  .post-page .pb { gap: 10px 10px; }
+  .post-page .pb-r span, .post-page .pb-r em { font-size: 13px; }
+  .post-page .rw-msg { padding: 8px 10px 9px; font-size: 13px; }
+  .post-page .sq, .post-page .sq-round { row-gap: 22px; }
+  .post-page .rw-actor svg { width: 40px; height: 40px; }
+  .post-page .sq-round::before { inset: 0 0 0 calc(100% / 3 - 10px); }
+}
+</style>
+<svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
+<symbol id="i-file-code" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 12.5 8 15l2 2.5" /> <path d="m14 12.5 2 2.5-2 2.5" /></g></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></g></symbol>
+<symbol id="i-refresh-cw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></g></symbol>
+<symbol id="i-rocket" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" /> <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09" /> <path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z" /> <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05" /></g></symbol>
+</defs></svg>
+
+<div class="rw">
+  <h1>CLAUDE.md에는 무엇을 적어야 할까요?</h1>
+  <p class="rw-lead">쇼핑몰 팀의 CLAUDE.md는 2,400줄입니다. 구조 설명, DB 표 32개, API 설명, 배포 방법, 장애 기록, 프로젝트 역사까지 다 들어 있습니다. 1,873번째 줄에는 "패키지는 pnpm으로 설치한다"는 규칙이 있습니다. 그런데 Claude Code는 자꾸 <code>npm install</code>을 씁니다. 많이 적어 줄수록 잘할 줄 알았는데 왜 이럴까요? CLAUDE.md에는 무엇을 적고 무엇을 빼야 할까요?</p>
+
+  <section>
+    <h2>많이 적어 두면 더 잘 따르지 않나요?</h2>
+    <p class="rw-ans">아닙니다. 모든 줄이 모든 작업에 들어가서 길수록 정작 지킬 줄이 묻힙니다.</p>
+    <figure data-figure data-thumb>
+      <div class="rc">
+        <div class="rc-paper doc">
+          <b>CLAUDE.md</b>
+          <small>2,400줄 · 쇼핑몰 프로젝트</small>
+          <p>1~320줄 · 전체 구조 설명</p>
+          <p>321~1,200줄 · DB 표 32개</p>
+          <p>1,201~1,650줄 · API 설명</p>
+          <p>1,651~1,870줄 · 장애 기록</p>
+          <p>1,873줄 · <u>패키지는 pnpm으로 설치한다</u></p>
+          <p>1,874~2,400줄 · 프로젝트 역사</p>
+        </div>
+        <div class="rc-notes">
+          <p class="rc-note">지킬 규칙 한 줄이 2,400줄 사이에 묻혀 있다<span>버그 하나 고칠 때도 장애 기록과 역사까지 함께 읽힌다</span></p>
+          <p class="rc-note">대부분은 코드를 읽으면 알 수 있는 내용이다<span>DB 표는 스키마 파일에, API는 코드에 이미 있다</span></p>
+        </div>
+      </div>
+      <figcaption>너무 길어진 CLAUDE.md의 목차입니다. 프로젝트와 줄 수는 지어낸 예시입니다.</figcaption>
+    </figure>
+    <p>Claude Code는 세션을 시작할 때마다 CLAUDE.md를 통째로 컨텍스트에 넣습니다. 지금 하는 일과 상관없어도 들어갑니다. Claude Code 문서는 이 파일의 모든 줄이 매 작업마다 Claude의 주의를 조금씩 가져간다고 설명합니다. 길어질수록 중요한 줄이 덜 지켜집니다.</p>
+    <p>그래서 문서는 CLAUDE.md 하나를 200줄 안쪽으로 두라고 권합니다. 규칙을 자꾸 어긴다고 "IMPORTANT"를 붙여도 잘 안 고쳐진다고도 말합니다. <strong class="hl">파일이 길어서 줄이 묻혔다면 강조보다 줄이기가 먼저입니다.</strong> AI가 판단하기 전에 무엇을 알게 할지 고르는 일을 <strong>컨텍스트 엔지니어링</strong>(context engineering)이라고 부릅니다. 많이 넣는 것과는 다른 일입니다.</p>
+  </section>
+
+  <section>
+    <h2>그럼 무엇을 남기나요?</h2>
+    <p class="rw-ans">코드를 읽어서는 알 수 없는 것만 남깁니다.</p>
+    <figure data-figure>
+      <div class="sp">
+        <div class="sp-set panel">
+          <b>지운다<small>코드를 읽으면 알고 실제로 읽어 본다</small></b>
+          <div class="rc-paper doc" style="transform: none; box-shadow: none; padding: 4px 0 0; background: none; color: inherit">
+            <p><s>src/ 아래에 React 컴포넌트가 있다</s></p>
+            <p><s>TypeScript와 Vitest를 쓴다</s></p>
+            <p><s>DB 표 32개와 칸 설명</s></p>
+            <p><s>코드는 깔끔하게 쓴다</s></p>
+          </div>
+        </div>
+        <div class="sp-set panel agent">
+          <b>남긴다<small>코드에 없거나 찾는 데 오래 걸린다</small></b>
+          <div class="rc-paper doc" style="transform: none; box-shadow: none; padding: 4px 0 0; background: none; color: inherit">
+            <p>설치: <code>pnpm install</code> (npm 쓰지 않음)</p>
+            <p>테스트 한 파일: <code>pnpm vitest run 경로</code></p>
+            <p>타입 검사: <code>pnpm tsc --noEmit</code></p>
+            <p><code>src/legacy/</code>는 아직 쓰지만 새 코드는 따라 하지 않는다</p>
+            <p>배포는 금요일에 하지 않는다(팀 회의에서 정함)</p>
+          </div>
+        </div>
+      </div>
+      <figcaption>2,400줄을 줄여 남긴 다섯 줄입니다. Claude Code 문서의 예시를 이 프로젝트에 맞게 바꿨습니다.</figcaption>
+    </figure>
+    <p>요즘 모델은 코드를 읽는 데 아주 빠릅니다. 폴더 구조, 쓰는 라이브러리, 테스트 도구는 몇 초면 스스로 찾아냅니다. 그러니 그런 설명은 적을 필요가 없습니다. 문서는 줄을 쓰기 전에 두 가지를 물어보라고 합니다. 코드를 읽으면 알 수 있는가, 그리고 실제로 가서 읽어 볼 것인가. <mark>둘 다 그렇다면 그 줄은 빼도 됩니다.</mark></p>
+    <p>남길 것은 네 가지입니다. 작업을 확인하는 명령(테스트, 타입 검사, 린트), 코드가 헷갈리게 생긴 곳(곳곳에 남은 옛 방식, 안 쓰는 것처럼 보이는 폴더), 저장소 밖에서 정한 것(회의 결정, 배포 절차), 그리고 두 번 이상 고쳐 준 것입니다. 개인 취향은 <code>CLAUDE.local.md</code>에 적고 git에 올리지 않습니다. 처음 만들 때는 <code>/init</code>으로 초안을 만들고 거기서 줄을 지워 나가면 됩니다.</p>
+  </section>
+
+  <section>
+    <h2>자세한 문서는 어디에 두나요?</h2>
+    <p class="rw-ans">따로 파일로 두고 CLAUDE.md에는 어디에 있는지만 적습니다. 안내판처럼요.</p>
+    <figure data-figure>
+      <div class="ph" style="--n: 1">
+        <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-12-01/14e97f82.webp" alt="기둥 하나에 여러 방향을 가리키는 이정표가 달려 있다" loading="lazy"><span>안내판</span></div>
+      </div>
+      <div class="rc" style="margin-top: 28px">
+        <div class="rc-paper doc">
+          <b>CLAUDE.md · 더 볼 곳</b>
+          <p>구조를 바꿀 때: <u>`docs/architecture.md`</u></p>
+          <p>테스트를 새로 짤 때: `docs/testing.md`</p>
+          <p>배포를 건드릴 때: `docs/deployment.md`</p>
+          <hr>
+          <p><s>@docs/api.md</s></p>
+        </div>
+        <div class="rc-notes">
+          <p class="rc-note">경로만 적으면 필요할 때 가서 읽는다<span>평소에는 한 줄씩만 컨텍스트를 쓴다</span></p>
+          <p class="rc-note">@를 붙이면 처음부터 통째로 들어간다<span>CLAUDE.md의 <code>@경로</code>는 그 파일을 끌어와 함께 싣는 가져오기 문법이다</span></p>
+        </div>
+      </div>
+      <figcaption>안내판은 길을 다 설명하지 않고 방향만 가리킵니다. CLAUDE.md도 같은 일을 합니다.</figcaption>
+    </figure>
+    <p>구조 설명이나 API 설명이 쓸모없는 것은 아닙니다. 언제나 필요하지 않을 뿐입니다. 그래서 <code>docs/</code> 아래 따로 두고 CLAUDE.md에는 "이럴 때는 이 파일을 보라"는 한 줄만 둡니다. 결제 코드를 고칠 때는 배포 문서가 필요 없고 배포 스크립트를 고칠 때는 결제 문서가 필요 없습니다.</p>
+    <p>여기서 조심할 것이 있습니다. CLAUDE.md 안에 <code>@docs/api.md</code>처럼 쓰면 그 파일 내용이 CLAUDE.md와 함께 처음부터 들어갑니다. 문서는 이것을 가져오기(import)라고 부릅니다. <mark>안내판으로 쓰려면 @ 없이 경로만 적어야 합니다.</mark> 문서는 경로를 백틱(`)으로 감싸면 가져오기로 읽히지 않는다고 설명합니다. <strong class="hl">늘 필요한 것은 짧게 두고 자세한 것은 필요할 때 찾아가게 합니다.</strong></p>
+  </section>
+
+  <section>
+    <h2>한 폴더에서만 지킬 규칙은요?</h2>
+    <p class="rw-ans">그 폴더의 파일을 만질 때만 읽히는 곳에 둡니다.</p>
+    <figure data-figure>
+      <svg class="gr" viewBox="0 0 560 172" role="img" aria-label="세션을 시작하면 CLAUDE.md와 스킬 이름이, src/api 파일을 열면 api 규칙이, /release를 부르면 스킬 본문이, 요약한 뒤에는 CLAUDE.md가 다시 들어온다">
+          <defs><marker id="gr-r12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
+          <path class="ln" d="M20 86 L545 86" marker-end="url(#gr-r12)"/>
+          <svg class="gr-ic" x="53" y="8" width="24" height="24"><use href="#i-play"/></svg><text class="gr-t b" x="65" y="56">시작</text><circle class="stn" cx="65" cy="86" r="9"/><text class="gr-t s" x="65" y="134" style="fill: var(--fg-primary-strong); font-weight: 600">CLAUDE.md</text><text class="gr-t s" x="65" y="160">스킬 이름</text>
+          <svg class="gr-ic" x="193" y="8" width="24" height="24"><use href="#i-file-code"/></svg><text class="gr-t b" x="205" y="56">api 파일</text><circle class="stn" cx="205" cy="86" r="9"/><text class="gr-t s" x="205" y="134" style="fill: var(--fg-primary-strong); font-weight: 600">api 규칙</text>
+          <svg class="gr-ic" x="333" y="8" width="24" height="24"><use href="#i-rocket"/></svg><text class="gr-t b" x="345" y="56">/release</text><circle class="stn" cx="345" cy="86" r="9"/><text class="gr-t s" x="345" y="134" style="fill: var(--fg-primary-strong); font-weight: 600">스킬 본문</text>
+          <svg class="gr-ic" x="473" y="8" width="24" height="24"><use href="#i-refresh-cw"/></svg><text class="gr-t b" x="485" y="56">요약 뒤</text><circle class="stn" cx="485" cy="86" r="9"/><text class="gr-t s" x="485" y="134" style="fill: var(--fg-primary-strong); font-weight: 600">CLAUDE.md</text>
+        </svg>
+      <figcaption>세션 하나가 지나가는 동안 무엇이 언제 컨텍스트에 들어오는지 보인 노선도입니다. 초록 글자가 그 역에서 새로 들어오는 것입니다.</figcaption>
+    </figure>
+    <p>API 폴더에서만 지킬 규칙("요청 본문은 zod 스키마로 검사한다")은 결제 화면을 고칠 때 필요 없습니다. 이런 규칙은 <code>.claude/rules/api.md</code> 파일에 적고 맨 위에 <code>paths: ["src/api/**/*.ts"]</code>를 붙입니다. 그러면 Claude가 그 경로의 파일을 읽거나 고칠 때만 규칙이 들어옵니다. 하위 폴더에 둔 CLAUDE.md도 그 폴더의 파일을 만질 때 읽힙니다.</p>
+    <p>배포 절차처럼 순서가 긴 일은 스킬로 만듭니다. 세션을 시작할 때는 스킬의 이름과 설명만 들어오고 그 일을 할 때 본문 전체가 들어옵니다. 대화가 길어져 요약한 뒤에도 프로젝트 맨 위의 CLAUDE.md는 디스크에서 다시 읽혀 들어갑니다. 이것이 <strong>필요한 것을 필요할 때</strong> 넣는다는 말의 실제 모습입니다.</p>
+  </section>
+
+  <section>
+    <h2>절대 어기면 안 되는 규칙도 CLAUDE.md에 적으면 되나요?</h2>
+    <p class="rw-ans">예외가 없어야 하는 규칙은 적는 대신 hook으로 막습니다.</p>
+    <p>CLAUDE.md는 지시이지 강제가 아닙니다. Claude Code 문서는 "끝내기 전에 늘 타입 검사를 하라" 같은 줄이 대부분은 지켜지지만 늘 지켜지지는 않는다고 말합니다. 배포 전에 테스트가 반드시 통과해야 한다거나 <code>.env</code> 파일을 절대 읽으면 안 된다면, 정해진 순간에 프로그램이 자동으로 검사하는 <strong>hook</strong>을 둡니다.</p>
+    <p>CLAUDE.md에는 검사 명령만 적어 두면 됩니다. Claude는 그 명령으로 일하는 중간중간 스스로 확인하고 hook은 마지막에 빠짐없이 확인합니다. hook과 스킬을 어떻게 만드는지는 따로 다룹니다.</p>
+  </section>
+
+  <section>
+    <h2>도구가 많으면 더 똑똑해지나요?</h2>
+    <p class="rw-ans">아닙니다. 도구 이름과 설명도 컨텍스트를 쓰고 많을수록 무엇을 쓸지 고르기가 어려워집니다.</p>
+    <figure data-figure>
+      <div class="sp">
+        <div class="sp-set panel">
+          <b>다 켬<small>README에 나온 도구 묶음 25개</small></b>
+          <div class="chips"><span>context</span><span>actions</span><span>code_quality</span><span>code_security</span><span>copilot</span><span>copilot_automations</span><span>copilot_issue_intents</span><span>copilot_spaces</span><span>dependabot</span><span>discussions</span><span>gists</span><span>git</span><span>github_support_docs_search</span><span>governance</span><span>issues</span><span>labels</span><span>notifications</span><span>orgs</span><span>projects</span><span>pull_requests</span><span>repos</span><span>secret_protection</span><span>security_advisories</span><span>stargazers</span><span>users</span></div>
+          <p class="sp-pen">이슈 하나 읽을 때도 이 목록을 다 보고 고른다</p>
+        </div>
+        <div class="sp-set panel agent">
+          <b>필요한 것만<small>이 팀이 실제로 쓰는 3개</small></b>
+          <div class="chips"><span class="on">repos</span><span class="on">issues</span><span class="on">pull_requests</span></div>
+          <p class="sp-pen">--toolsets repos,issues,pull_requests</p>
+        </div>
+      </div>
+      <figcaption>GitHub MCP 서버 README에 나온 도구 묶음 이름입니다. 묶음 하나에 도구가 여러 개 들어 있습니다.</figcaption>
+    </figure>
+    <p>도구도 컨텍스트입니다. 모델에게 도구를 주면 도구마다 이름, 설명, 입력 칸의 정의가 함께 들어갑니다. 비슷한 도구가 수십 개 있으면 모델은 무엇을 쓸지 고르는 데부터 헷갈립니다. GitHub MCP 서버는 <code>--toolsets</code>로 켤 묶음을 고를 수 있고 README도 필요한 묶음만 켜라고 권합니다.</p>
+    <p>Claude Code는 MCP 도구의 정의를 처음부터 다 싣지 않습니다. 이름만 두었다가 쓸 때 찾아 싣습니다(tool search). 그래도 <mark>쓰지 않을 서버와 도구는 아예 끄는 편이 낫습니다.</mark> <code>/context</code>를 입력하면 지금 컨텍스트를 무엇이 얼마나 차지하는지 볼 수 있습니다.</p>
+  </section>
+
+  <section>
+    <h2>코드로 쓰면 어떻게 되나요?</h2>
+    <p class="rw-ans">CLAUDE.md가 얼마나 차지하는지 세고 줄마다 남길지 옮길지 판정하게 합니다.</p>
+    <p>두 번째 그림에서 사람이 한 "지운다·남긴다"를 Claude에게 먼저 맡겨 보는 코드입니다. 토큰 수는 <code>count_tokens</code>로, 판정은 <code>messages.parse</code>로 받습니다.</p>
+    <div class="cd">
+<pre data-title="claude_md_check.py" data-hl="11,16,30,35"><code class="language-python">from pathlib import Path
+from typing import Literal
+from anthropic import Anthropic
+from pydantic import BaseModel
+
+client = Anthropic()
+MODEL = "claude-sonnet-5-5"
+text = Path("CLAUDE.md").read_text()
+
+# ① 매 작업에 실리는 양을 센다
+n = client.messages.count_tokens(
+    model=MODEL, messages=[{"role": "user", "content": text}]).input_tokens
+print(f"{len(text.splitlines())}줄 · {n}토큰")
+
+# ② 줄마다 고를 수 있는 판정
+class Line(BaseModel):
+    line: str
+    reason: str
+    verdict: Literal["남김", "규칙 파일로", "스킬로", "문서로", "지움"]
+
+class Audit(BaseModel):
+    lines: list[Line]
+
+RULE = """CLAUDE.md를 줄마다 판정한다. reason을 먼저 쓴다.
+- 코드를 읽으면 알 수 있는 설명이면 지움
+- 확인 명령, 헷갈리는 곳, 저장소 밖에서 정한 것이면 남김
+- 한 폴더에서만 쓰이면 규칙 파일로, 순서 있는 절차면 스킬로, 긴 설명이면 문서로"""
+
+# ③ 판정은 LLM이, 형식은 Pydantic이 정한다
+response = client.messages.parse(
+    model=MODEL, max_tokens=8000, system=RULE,
+    messages=[{"role": "user", "content": text}], output_format=Audit)
+
+# ④ 고칠 후보만 보여 주고 지우는 것은 사람이 한다
+for l in response.parsed_output.lines:
+    if l.verdict != "남김":
+        print(f"[{l.verdict}] {l.line[:40]} · {l.reason}")</code></pre>
+<ol class="pg-code-notes">
+  <li><code>count_tokens</code>는 메시지를 보내지 않고 입력 토큰 수만 셉니다. 이 수가 세션마다, 요약할 때마다 다시 들어가는 양입니다.</li>
+  <li>판정 값을 다섯 개로 정했습니다. <code>reason</code>을 <code>verdict</code>보다 앞에 두어 이유를 먼저 쓰고 판정하게 했습니다.</li>
+  <li><code>output_format</code>으로 클래스를 넘기면 응답이 검증되어 <code>parsed_output</code>에 객체로 옵니다.</li>
+  <li>이 코드는 CLAUDE.md만 보고 코드는 보지 않습니다. 그래서 "코드를 읽으면 알 수 있나"는 짐작입니다. 후보로만 쓰고 마지막 판단은 사람이 합니다.</li>
+</ol>
+    </div>
+    <p class="after">Anthropic Python SDK 2.14(2026-11-30 기준)로 썼습니다. Claude Code 안에서는 <code>/doctor</code>가 코드로 알 수 있는 줄을 지우라고 제안하고 <code>/doctor prompt-audit</code>가 서로 부딪히는 지시나 없어진 파일을 가리키는 줄을 찾아 줍니다. 코드까지 보고 판단하므로 위 스크립트보다 정확합니다.</p>
+  </section>
+
+  <section>
+    <h2>참고 자료</h2>
+    <ul class="rw-refs">
+      <li><a href="https://code.claude.com/docs/en/best-practices">Claude Code, Best practices</a> — CLAUDE.md를 짧게, 코드로 알 수 없는 것만, 규칙 파일·스킬로 나누기, 예외 없는 규칙은 hook</li>
+      <li><a href="https://code.claude.com/docs/en/memory">Claude Code, Memory</a> — 200줄 안쪽, <code>@</code> 가져오기, <code>paths</code> 규칙, 하위 폴더 CLAUDE.md, 요약 뒤 다시 읽기</li>
+      <li><a href="https://github.com/github/github-mcp-server">GitHub MCP Server README</a> — <code>--toolsets</code>로 필요한 묶음만 켜기</li>
+      <li><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Anthropic, Token counting</a> — <code>count_tokens</code></li>
+    </ul>
+  </section>
+</div>
