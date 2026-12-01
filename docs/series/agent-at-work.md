@@ -51,6 +51,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 | 8 | 권한 Metadata(allowed_roles 등)·멀티테넌트 두 선택, CEO 보상 기밀 문서 예시 | 조직 개편안 예시로 바꾸고, 프롬프트 지시가 새는 이유, OpenAI attributes(파일 단위·16개)와 filters, 권한 변경은 꼬리표만(재임베딩 없음), 권한별 캐시 키를 더함 | OWASP LLM08:2025, OpenAI Retrieval |
 | 9 | 인덱싱 전략 표, 버전 관리 필드, Blue-Green·Alias 전환, 교체 체크리스트 | 1편 출장 규정 개정(택시비 4만 원)으로 이어 쓰고, 해시 지문 대조 그림, 새 청크를 먼저 넣고 옛 청크를 지우는 순서, OpenAI 임베딩 차원(1536·3072), Qdrant alias 의 한 번에 처리되는 전환을 근거로 붙임 | Qdrant Collections, OpenAI Embeddings |
 | 10 | 평가 영역 표(Retrieval·Relevance·Groundedness·Correctness·Citation·Latency), 테스트 데이터셋 표, 모니터링 지표 나열, 성능 개선 8단계 | 1편 출장 규정으로 이어 써 해외 숙박비 표가 깨진 사례 하나로 묶음. 검색이 끝난 곳·답이 나온 곳 두 군데에서 잰다는 노선도, ①·②로 채점한 시험 문제 표, 점검표 펜 메모, 단계별 시간 폭포, 지표마다 오르면 볼 곳 표, Claude 채점 코드(이유 먼저 쓰는 칸). Anthropic 평가 안내(자동 채점·문제 수 우선·채점 LLM에 thinking), OpenAI Evals 읽기 전용 전환(2026-11-30)과 Promptfoo 를 근거로 붙임 | Anthropic Define success criteria and build evaluations, OpenAI Cookbook Moving from OpenAI Evals to Promptfoo |
+| 11 | Todo 앱 데모, Claude Code = 모델 + 실행 환경 그림, Goal→Inspect→Plan→Act→Observe→Verify 반복, 프롬프트 vs 하네스 8단계 | 실패한 로그인 테스트 하나를 API와 Claude Code에 똑같이 시킨 두 화면으로 시작. 마구를 찬 말 실사(CC0)로 하네스 뜻 풀이, 같은 모델에 붙은 도구 노선도(API·웹 앱·Claude Code), LLM이 다섯 번 불리는 세로 줄 그림, 권한 묻는 화면 펜 메모와 권한 모드·체크포인트, 요약 전후 컨텍스트 띠(CLAUDE.md는 요약 뒤 다시 읽힘), OpenAI Responses API로 짠 작은 하네스 코드를 더함 | Claude Code How Claude Code works·Best practices·Memory, Claude Agent SDK Overview, OpenAI Unrolling the Codex agent loop |
 
 ## 편 목록
 
@@ -80,7 +81,7 @@ Agent·RAG 기초를 아는 개발자가 **실제 업무에 넣을 때 정해야
 
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 편 | 상태 |
 |---|---|---|---|---|
-| 11 | 같은 모델인데 Claude Code는 왜 API 호출보다 일을 잘할까요? | 하네스 = 반복·도구·권한·컨텍스트 관리, 웹 앱과 API 의 차이 | 1 · 9 | 계획 |
+| 11 | 같은 모델인데 Claude Code는 왜 API 호출보다 일을 잘할까요? (`claude-code-harness-loop-tools-permission`) | 하네스 = 반복·도구·권한·컨텍스트 관리, 웹 앱과 API 의 차이 | 1 · 9 | 발행 |
 | 12 | CLAUDE.md에는 무엇을 적어야 할까요? | 필요한 것을 필요할 때, 안내판 CLAUDE.md, 도구 수 줄이기 | 6 | 계획 |
 | 13 | 같은 말을 매번 하지 않으려면 무엇을 만들어야 할까요? | Skill·Hook·Subagent·Memory·Permission, MCP 로 넓히기, 플러그인을 다 깔면 생기는 일 | 12 · 14 | 계획 |
 
