@@ -137,7 +137,8 @@ try {
   const fm = readFileSync(`auto-drafts/posts/${slug}.html`, "utf8").match(/^---[\s\S]*?\n---/)?.[0] || "";
   const series = fm.match(/^series:\s*(\S+)/m)?.[1];
   if (NO_CONTROL_SERIES.includes(series)) LIMITS.noControls = true;
-  if (ONE_COLUMN_SERIES.includes(series)) LIMITS.singleMax = 1;
+  // 시리즈 없이 같은 형식으로 쓴 단독 글은 프런트매터 format: basics 로 표시한다(2026-12-01)
+  if (ONE_COLUMN_SERIES.includes(series) || /^format:\s*basics\s*$/m.test(fm)) LIMITS.singleMax = 1;
 } catch {}
 let bad = false;
 // 같은 시리즈는 스크롤에 묶인 움직임도 두지 않는다(POSTING 5-3, 2026-11-14) — 스크롤 리스너·고정(sticky) 그림이 있으면 실패
