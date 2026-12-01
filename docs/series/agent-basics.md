@@ -121,7 +121,7 @@ LLM·Agent·RAG 를 처음 접하는 사람이 개발자로서 직접 짤 수 �
 | 20 | 일을 동시에 나눠 맡기고 다시 모으려면 어떻게 할까요? (`langgraph-parallel-send-evaluator-loop`) | 갈래와 합류 | 병렬 분기, `Send`(map-reduce), 평가자-생성자 반복과 멈출 조건 | 13·14 | 발행 |
 | 21 | 도구가 실패하면 Agent 흐름은 어디로 가야 할까요? (`langgraph-retry-error-handler-time-travel`) | 에러 경로 | 상태 설계, RetryPolicy, 에러 경로, state history·time travel, Studio | 15·16 | 발행 |
 | 22 | 몇 시간 걸리는 일을 하는 Agent는 어떻게 길을 잃지 않을까요? (`deep-agents-todos-files-subagents-skills`) | 할 일 목록·파일 | Deep Agents `write_todos`, 파일 오프로딩, 서브에이전트 격리, Skills, subagent vs handoff | 18·19 | 발행 |
-| 23 | 남이 만든 MCP 서버를 꽂고, 만든 Agent를 남에게 넘기려면 무엇이 필요할까요? | 바깥 서버·넘기는 꾸러미 | `MultiServerMCPClient`, 타임아웃·OAuth·권한, Docker, 평가 결과, ADR·README | 22·26 | 계획 |
+| 23 | 남이 만든 MCP 서버를 붙이고 만든 Agent를 넘기려면 무엇이 필요할까요? (`mcp-client-external-server-handover-adr`) | 바깥 서버·넘기는 꾸러미 | `langchain.mcp` `MCPAdapter`(langchain 1.4+, 예전 `MultiServerMCPClient` 대체), 도구 고르기·승인 목록·annotation 불신, 토큰·OAuth·권한, Docker, 평가 결과, ADR·README | 22·26 | 발행 |
 
 ## 편을 만들 때
 
