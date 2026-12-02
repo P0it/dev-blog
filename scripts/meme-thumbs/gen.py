@@ -180,6 +180,8 @@ P_OTHER = {
      [("labA", .5, .1, 1000, 36, "\"답은 세 문장 안으로\" 한 줄 추가")])),
  "prod20": ("Agent를 운영에 올리면", 20, ("everywhere.jpg", "fit", None, "registry · control plane", "Agent 열 개,<br>주인은 <em>아무도</em> 모름",
      [("labA", .5, .1, 900, 40, "Agent, Agent 어디에나"), ("labA", .5, .9, 900, 40, "주인은 작년에 퇴사")])),
+ "prod21": ("Agent를 운영에 올리면", 21, ("boyfriend.jpg", "full", (50, 40), "A2A · agent card", "관리자는 분류만 부탁,<br>Agent 눈은 <em>티켓 속 지시</em>로",
+     [("lab", .24, .3, 300, 34, "티켓 속<br>'다른 Agent 찾아'"), ("lab", .56, .22, 220, 38, "분류 Agent"), ("lab", .84, .36, 300, 34, "관리자의 부탁<br>'분류만 해 줘'")])),
  # 「Agent SDK로 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
  "sdk1": ("Agent SDK로 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
      [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),

@@ -77,7 +77,7 @@
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 기존 편 | 상태 |
 |---|---|---|---|---|
 | 20 | Agent가 열 개가 되면 누가 그 목록을 관리할까요? `agent-registry-control-plane` | 퇴사자의 행사용 쿠폰 Agent가 키를 가진 채 돌던 장면, McHire 2025(2019년 이후 안 쓴 테스트 계정 123456 + IDOR, 연구자·Paradox 양쪽 주장), registry 한 줄(소유자·도구·키 ID·상태·만료일), Microsoft Agent 365 registry·shadow agent 격리, control·execution plane 세로 줄 그림, 만료일과 끄는 순서(상태 → 키 → 권한, 기록은 보관), Usage API를 키별로 묶어 목록과 대조. OpenAI Agents SDK 코드 | — | 발행 |
-| 21 | 다른 팀이 만든 Agent에게 일을 맡기려면요? | A2A, agent card, MCP 와의 차이 | basics 12 | 계획 |
+| 21 | 다른 팀이 만든 Agent에게 일을 맡기려면요? | ServiceNow Now Assist agent discovery 실험(AppOmni 2025-11, 티켓 속 문단 → 기록 관리 Agent가 관리자 권한으로 옮겨 적음), A2A 1.0 agent card·skill·securitySchemes, task 상태(INPUT_REQUIRED·AUTH_REQUIRED), MCP와의 차이, 주문 한 건 범위 토큰, 응답은 정한 칸만 꺼냄. Claude API 코드 · `agent-a2a-agent-card-delegation` | basics 12 | 발행 |
 | 22 | 고객 천 명이 동시에 쓰면 무엇부터 막힐까요? | provider rate limit, queue·backpressure, 고객 사이 공평한 처리 | at-work 8 | 계획 |
 | 23 | 모델과 프롬프트를 바꿀 때 어떻게 조금씩 내보낼까요? | model gateway, prompt 버전, shadow·canary, rollback, runbook | basics 17 | 계획 |
 
