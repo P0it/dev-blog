@@ -526,7 +526,7 @@ export async function getAllSeries(): Promise<SeriesSummary[]> {
       list.push(p);
       bySeries.set(p.series_slug, list);
     }
-    // 최근에 글이 올라온 시리즈가 위로 — 마지막 편 발행 시각 내림차순, 공개 글이 없는 시리즈는 맨 아래
+    // 최근에 글이 올라온 시리즈가 위로 — 마지막 편 발행 시각 내림차순
     return series
       .map((s) => {
         const rows = bySeries.get(s.slug) ?? [];
@@ -542,6 +542,8 @@ export async function getAllSeries(): Promise<SeriesSummary[]> {
           latest: dates[dates.length - 1] ?? "",
         };
       })
+      // 공개 글이 하나도 없는 시리즈(비공개로 돌린 옛 시리즈 등)는 목록에서 뺀다
+      .filter((x) => x.summary.count > 0)
       .sort((a, b) => b.latest.localeCompare(a.latest))
       .map((x) => x.summary);
   } catch {
