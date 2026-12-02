@@ -459,29 +459,33 @@ series_order: 2
       </div>
       <figcaption>Hugging Face 모델 페이지에서 파일 정보를 연 화면입니다. 0번 층만 펼쳤습니다. 번호는 제가 넣었습니다.</figcaption>
     </figure>
-    <p>모델을 받으면 <code>model-00001-of-00004.safetensors</code> 같은 파일이 네 개 있습니다. <strong>safetensors</strong>는 텐서를 저장하는 파일 형식입니다. 책처럼 앞에 목차가 있고 뒤에 본문이 이어집니다. 첫 번째 파일의 맨 앞을 실제로 받아 보면 이렇습니다.</p>
+    <p>모델을 받으면 <code>model-00001-of-00004.safetensors</code> 같은 파일이 네 개 있습니다. <strong>safetensors</strong>는 텐서를 저장하는 파일 형식입니다. 파일 하나를 한 줄로 펴 놓으면 세 부분으로 나뉩니다.</p>
     <figure data-figure>
-      <div class="rc">
-        <div class="rc-paper">
-          <b>파일 맨 앞 (16진수)</b>
-          <p><span><u>98 24 00 00 00 00 00 00</u></span></p>
-          <hr>
-          <p><span>{"…embed_tokens.weight":</span></p>
-          <p><span>&nbsp;{"dtype": <u>"BF16"</u>,</span></p>
-          <p><span>&nbsp;&nbsp;"shape": [152064, 3584],</span></p>
-          <p><span>&nbsp;&nbsp;"data_offsets": [0, …]}, …</span></p>
-          <hr>
-          <p><span><em>79 bc</em> 7e bb 6e 3c b5 3a …</span></p>
-        </div>
-        <div class="rc-notes">
-          <p class="rc-note">맨 앞 8바이트는 목차의 길이<span>뒤집어 읽은 16진수 2498이 9,368입니다. 바로 뒤 9,368바이트가 목차입니다</span></p>
-          <p class="rc-note">목차에는 표마다 이름·저장 형식·모양·본문 속 위치<span>이 파일에는 표 82장이 적혀 있습니다</span></p>
-          <p class="rc-note">동그라미 친 2바이트가 숫자 하나<span>79 bc는 −0.0152입니다. 단어표 첫 줄의 첫 숫자입니다</span></p>
-        </div>
+      <div class="bk">
+        <div class="bk-row"><span>3.95GB</span><div class="bk-bar"><i class="n" style="--f: 10">길이</i><i class="c" style="--f: 20">목차</i><i style="--f: 70">숫자</i></div></div>
+        <div class="bk-key"><span><b style="background: color-mix(in srgb, #ffcc00 30%, transparent)"></b>길이 8바이트</span><span><b style="background: var(--bg-primary-tint)"></b>목차 9,368바이트</span><span><b style="background: var(--bg-subtle)"></b>숫자 3,945,432,064바이트</span></div>
       </div>
-      <figcaption>Hugging Face에 올라간 실제 파일의 앞부분만 받아 확인한 값입니다. 목차는 첫 표 하나만 옮겼습니다.</figcaption>
+      <figcaption>Qwen2.5-7B의 첫 번째 파일을 세 부분으로 나눴습니다. 칸 너비는 실제 비율이 아닙니다. 실제로는 목차가 파일의 0.0002%이고 나머지가 모두 숫자입니다.</figcaption>
     </figure>
-    <p>바이트는 0과 1을 적는 칸(비트) 8개입니다. 맨 앞 8바이트를 <code>00 00 00 00 00 00 24 98</code>로 뒤집어 읽는 건 작은 자리를 먼저 적는 방식(little-endian)이라서입니다. 본문에는 띄어쓰기도 줄바꿈도 없이 2바이트짜리 숫자가 이어 붙어 있어서 <mark>목차가 없으면 어디서 표가 끝나는지 알 수 없습니다.</mark> 문장이나 지식이 글자로 적혀 있는 곳도 없습니다.</p>
+    <p>맨 앞 8바이트는 목차가 몇 바이트인지 적은 칸입니다. 그 뒤로 표마다 이름·저장 형식·모양·본문 속 위치를 적은 목차가 이어지고, 나머지는 숫자만 빈틈없이 붙어 있습니다. 실제 파일의 바이트를 받아 보면 이렇습니다. <code>-r</code>로 받을 바이트 범위를 정하고, <code>cut</code>으로 줄 앞의 위치 표시를 뗐습니다.</p>
+    <div class="cd">
+<pre data-title="터미널"><code class="language-text">$ U=https://huggingface.co/Qwen/Qwen2.5-7B/resolve/main
+$ F=model-00001-of-00004.safetensors
+$ curl -sL -r 0-39 $U/$F | xxd -c 8 | cut -c11-
+9824 0000 0000 0000  .$......
+7b22 5f5f 6d65 7461  {"__meta
+6461 7461 5f5f 223a  data__":
+7b22 666f 726d 6174  {"format
+223a 2270 7422 7d2c  ":"pt"},
+$ curl -sL -r 9376-9383 $U/$F | xxd -c 8 | cut -c11-
+79bc 7ebb 6e3c b53a  y.~.n&lt;.:</code></pre>
+<ol class="pg-code-notes">
+  <li>맨 앞 8바이트 <code>9824 0000 0000 0000</code>이 목차의 길이입니다. 작은 자리를 먼저 적는 방식(little-endian)이라 뒤집어 읽은 16진수 2498, 곧 9,368입니다.</li>
+  <li>바로 뒤 <code>{"__metadata__"</code>부터가 목차입니다. 사람이 읽을 수 있는 JSON이라 오른쪽 글자 칸에 그대로 보입니다.</li>
+  <li>두 번째 명령은 8 + 9,368 = 9,376번째 바이트부터 받았습니다. 여기서부터 숫자입니다. <code>79bc</code> 두 바이트가 숫자 하나이고, 뒤집어 읽으면 −0.0152입니다. 단어표 첫 줄의 첫 숫자입니다.</li>
+</ol>
+    </div>
+    <p><code>xxd</code>는 바이트를 16진수로 보여 주는 도구입니다. 바이트 하나는 0과 1을 적는 칸(비트) 8개이고 16진수 두 자리로 적힙니다. 본문에는 띄어쓰기도 줄바꿈도 없이 2바이트짜리 숫자가 이어 붙어 있어서 <mark>목차가 없으면 어디서 표가 끝나는지 알 수 없습니다.</mark> 문장이나 지식이 글자로 적혀 있는 곳도 없습니다.</p>
     <p>저장 형식 <strong>BF16</strong>(bfloat16)은 숫자 하나를 2바이트(16비트)에 적는 형식입니다. 원주율 3.14159를 BF16에 적으면 3.140625가 되어 소수 둘째 자리까지만 맞습니다. 모델은 숫자 하나의 작은 차이보다 수많은 숫자를 곱하고 더한 결과로 답을 내기 때문에 이 정도로도 씁니다.</p>
     <p>이름에 safe가 붙은 이유도 있습니다. 예전에 많이 쓰던 pickle 형식은 파일을 여는 순간 안에 숨겨 둔 코드가 실행될 수 있었습니다. safetensors는 목차와 숫자만 담아서 열어도 코드가 실행되지 않습니다. 남이 올린 모델을 받을 때는 이 형식인지 먼저 확인합니다.</p>
   </section>
