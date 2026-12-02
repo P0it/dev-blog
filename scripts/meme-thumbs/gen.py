@@ -14,7 +14,8 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "samepic.jpg": "2za3u1.jpg", "seagull.jpg": "1w7ygt.jpg", "aliens.jpg": "26am.jpg", "boyfriend.jpg": "1ur9b0.jpg",
            "scooby.jpg": "2eeunw.jpg", "exit.jpg": "22bdq6.jpg", "catwoman.jpg": "345v97.jpg", "spidey.jpg": "1tkjq9.jpg",
            "handshake.jpg": "28j0te.jpg", "dragon.jpg": "33e92f.jpg", "panik.png": "3qqcim.png", "skeleton.jpg": "2fm6x.jpg",
-           "always.png": "46e43q.png", "oprah.jpg": "gtj5t.jpg", "trade.jpg": "54hjww.jpg"}
+           "always.png": "46e43q.png", "oprah.jpg": "gtj5t.jpg", "trade.jpg": "54hjww.jpg",
+           "shaq.jpg": "1nck6k.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -79,6 +80,11 @@ P = {
  23: ("trade.jpg", "full", (50, 48), "MCP 클라이언트", "남의 MCP 서버<br>그냥 <em>붙여도</em> 될까",
      [("labA", .5, .1, 1100, 46, "규정 검색 공짜로 줄게, 도구 자리만 줘")]),
 }
+# 같은 형식의 다른 시리즈 — 키: 파일 이름에 쓸 id, 값: (시리즈 이름, 편 번호, P 와 같은 튜플)
+P_OTHER = {
+ "prod1": ("Agent를 운영에 올리면", 1, ("shaq.jpg", "split", None, "반복과 예산", "없는 주문 찾느라<br>밤새 <em>412번</em> 검색",
+     [("bub", .25, .27, 270, 36, "새벽 3시<br>상담원"), ("bub", .25, .77, 270, 36, "주문 검색<br>412번째<br>Agent"), ("cov", .75, .48, 230, 34, "쿨쿨"), ("cov", .72, .94, 260, 34, "한 번 더!")])),
+}
 css = f"""
 @font-face{{font-family:PB;src:url('{F}Pretendard-Black.otf')}}
 @font-face{{font-family:PX;src:url('{F}Pretendard-ExtraBold.otf')}}
@@ -97,9 +103,10 @@ css = f"""
 .cov{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;background:#fff;border-radius:40px;padding:16px 10px}}
 """
 out = []
-for n, (f, mode, pos, kw, head, labs) in sorted(P.items()):
+ENTRIES = [(n, "AI Agent, 기초부터 하나씩", n, v) for n, v in sorted(P.items())] + [(k, sn, num, v) for k, (sn, num, v) in P_OTHER.items()]
+for n, series_name, num, (f, mode, pos, kw, head, labs) in ENTRIES:
     (iw, ih), url = data(f)
-    kick = f'<div class="k">AI Agent, 기초부터 하나씩 · {n}<i>{kw}</i></div>'
+    kick = f'<div class="k">{series_name} · {num}<i>{kw}</i></div>'
     if mode == "split":
         s = H / ih; dw = iw * s; ox, oy = 0, 0
         bg = f'<div class="bg" style="left:0;top:0;width:{dw:.0f}px;height:{H}px;background-image:url({url});background-size:100% 100%"></div>'

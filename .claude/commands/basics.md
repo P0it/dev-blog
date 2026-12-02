@@ -145,8 +145,8 @@ npm run check:page -- <slug> <폴더> --dark
 ## 6. 발행
 
 ```
-python scripts/meme-thumbs/gen.py                          # P 표에 이 편 한 줄을 더한 뒤 — 밈 썸네일 HTML
-node scripts/meme-thumbs/render.mjs                        # 편마다 1200×630 JPEG (임시 폴더/meme-thumbs/o<번호>.jpg)
+python scripts/meme-thumbs/gen.py                          # P 표(agent-basics) 또는 P_OTHER 표(다른 시리즈, id·시리즈 이름·편 번호)에 이 편 한 줄을 더한 뒤 — 밈 썸네일 HTML
+node scripts/meme-thumbs/render.mjs                        # 편마다 1200×630 JPEG (임시 폴더/meme-thumbs/o<번호 또는 id>.jpg)
 npm run thumb -- <slug> --image <임시 폴더>/meme-thumbs/o<번호>.jpg   # 올리고 cover_image 교체
 npm run draft -- push auto-drafts/posts/<slug>.html --publish
 ```

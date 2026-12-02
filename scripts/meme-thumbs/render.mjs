@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 const dir = join(tmpdir(), "meme-thumbs");
-const ids = [...readFileSync(join(dir, "all.html"), "utf8").matchAll(/id="t(\d+)"/g)].map((m) => m[1]);
+const ids = [...readFileSync(join(dir, "all.html"), "utf8").matchAll(/id="t([\w-]+)"/g)].map((m) => m[1]);
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 1200, height: 700 } });
 await p.goto(pathToFileURL(join(dir, "all.html")).href);
