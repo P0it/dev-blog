@@ -22,7 +22,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "changemind.jpg": "24y43o.jpg", "bellcurve.png": "8tw3vb.png", "rollsafe.jpg": "1h7in3.jpg", "anakin.png": "5c7lwq.png",
            "fry.jpg": "1bgw.jpg", "everywhere.jpg": "1ihzfe.jpg", "skeptical.jpg": "265k.jpg", "terminator.jpg": "3po4m7.jpg",
            "grave.png": "3nx72a.png", "charlie.jpg": "1itoun.jpg", "doge.png": "43a45p.png", "pool.jpg": "46hhvr.jpg", "bart.jpg": "176h0h.jpg",
-           "disaster.jpg": "23ls.jpg", "uno.jpg": "3lmzyx.jpg", "pooh.png": "2ybua0.png", "bikefall.jpg": "1b42wl.jpg"}
+           "disaster.jpg": "23ls.jpg", "uno.jpg": "3lmzyx.jpg", "pooh.png": "2ybua0.png", "bikefall.jpg": "1b42wl.jpg", "mocking.jpg": "1otk96.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -162,6 +162,8 @@ P_OTHER = {
      [("bub", .72, .25, 300, 34, "관리자 키 하나로<br>모든 고객 처리"), ("bub", .72, .75, 300, 34, "그 고객 대신<br>5분짜리 토큰")])),
  "prod11": ("Agent를 운영에 올리면", 11, ("bikefall.jpg", "fit", None, "sandbox · 코드 실행", "Agent 코드를<br><em>쇼핑몰 서버에서</em> 그냥 돌림",
      [("tag", .62, .09, 0, 24, "run_python 도구", 0), ("tag", .3, .45, 0, 24, "서버에서 바로 실행", 0), ("tag", .62, .73, 0, 24, ".env 출력됨", 0)])),
+ "prod12": ("Agent를 운영에 올리면", 12, ("mocking.jpg", "fit", None, "memory · RAG · MCP 오염", "리뷰 한 줄을<br>Agent가 <em>120번</em> 따라 함",
+     [("tag", .5, .07, 0, 24, "리뷰: 반품비 무료래요", 0), ("tag", .5, .88, 0, 24, "Agent: 반품비 무료입니다~", 0)])),
  # 「Agent SDK로 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
  "sdk1": ("Agent SDK로 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
      [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),
