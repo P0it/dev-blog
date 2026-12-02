@@ -79,7 +79,7 @@
 | 20 | Agent가 열 개가 되면 누가 그 목록을 관리할까요? `agent-registry-control-plane` | 퇴사자의 행사용 쿠폰 Agent가 키를 가진 채 돌던 장면, McHire 2025(2019년 이후 안 쓴 테스트 계정 123456 + IDOR, 연구자·Paradox 양쪽 주장), registry 한 줄(소유자·도구·키 ID·상태·만료일), Microsoft Agent 365 registry·shadow agent 격리, control·execution plane 세로 줄 그림, 만료일과 끄는 순서(상태 → 키 → 권한, 기록은 보관), Usage API를 키별로 묶어 목록과 대조. OpenAI Agents SDK 코드 | — | 발행 |
 | 21 | 다른 팀이 만든 Agent에게 일을 맡기려면요? | ServiceNow Now Assist agent discovery 실험(AppOmni 2025-11, 티켓 속 문단 → 기록 관리 Agent가 관리자 권한으로 옮겨 적음), A2A 1.0 agent card·skill·securitySchemes, task 상태(INPUT_REQUIRED·AUTH_REQUIRED), MCP와의 차이, 주문 한 건 범위 토큰, 응답은 정한 칸만 꺼냄. Claude API 코드 · `agent-a2a-agent-card-delegation` | basics 12 | 발행 |
 | 22 | 고객 천 명이 동시에 쓰면 무엇부터 막힐까요? `agent-rate-limit-queue-fairness` | ChatGPT 이미지 생성 'GPU가 녹는다' 한도(2025-03), 한도는 조직·project 한 몫, 요청보다 토큰이 먼저(1.6배 vs 4.8배), 429 헤더·slow_down·server_is_overloaded·insufficient_quota, jitter 모의 실험, 기다림에서 거꾸로 정한 줄 길이(backpressure), 고객별 줄 돌아가며 꺼내기. OpenAI Agents SDK 코드(ModelRetrySettings) | at-work 8 | 발행 |
-| 23 | 모델과 프롬프트를 바꿀 때 어떻게 조금씩 내보낼까요? | model gateway, prompt 버전, shadow·canary, rollback, runbook | basics 17 | 계획 |
+| 23 | 모델과 프롬프트를 바꿀 때 어떻게 조금씩 내보낼까요? `agent-model-prompt-canary-rollback` | Anthropic 2025-09 사후 분석(라우팅 오류 0.8%→16%, canary·평가가 놓침, sticky로 일부 사용자에 몰림), release 설정 한 곳·고정 snapshot·고치지 않는 prompt 버전, shadow는 읽기 도구만, canary 1→5→25→100%와 단계별 지표, 고객 단위 칸·나쁜 답 받은 고객 비율, runbook과 되돌릴 수 없는 것. Claude API 코드 | basics 17 | 발행 |
 
 ### Part 7. 책임
 

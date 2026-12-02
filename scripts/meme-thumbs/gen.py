@@ -27,7 +27,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "twopaths.png": "54d9lj.png", "pawn.jpg": "19vcz0.jpg", "squidward.jpg": "145qvv.jpg", "gus.png": "5o32tt.png",
            "scroll.jpg": "21tqf4.jpg", "imagination.jpg": "3i7p.jpg", "hannibal.jpg": "28s2gu.jpg", "chappelle.jpg": "21uy0f.jpg",
            "boromir.jpg": "1bij.jpg", "cinema.png": "8d317n.png", "domino.jpg": "2oo7h0.jpg", "dontknow.png": "4pn1an.png",
-           "kermit.jpg": "1e7ql7.jpg", "train.png": "434i5j.png", "whisper.jpg": "1op9wy.jpg"}
+           "kermit.jpg": "1e7ql7.jpg", "train.png": "434i5j.png", "whisper.jpg": "1op9wy.jpg", "rock.jpg": "grr.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -189,6 +189,8 @@ P_OTHER = {
      [("lab", .25, .14, 320, 36, "분류 Agent:<br>분류만 해야지"), ("lab", .74, .14, 320, 36, "티켓 속 문단:<br>다른 Agent를 불러")])),
  "prod22": ("Agent를 운영에 올리면", 22, ("train.png", "fit", None, "rate limit · jitter · 공평한 줄", "429 받고 1초 뒤<br>200건이 <em>한꺼번에</em> 다시 옴",
      [("lab", .6, .08, 420, 38, "429에서 막 풀린 API"), ("lab", .36, .6, 460, 38, "1초 뒤 한꺼번에<br>다시 온 요청 200건"), ("lab", .8, .7, 200, 40, "API")])),
+ "prod23": ("Agent를 운영에 올리면", 23, ("rock.jpg", "fit", None, "shadow · canary · rollback", "시험 통과했으니<br>오늘 <em>전부</em> 바꾸자고?",
+     [("bub", .76, .125, 220, 26, "새 버전<br>어떻게 내보낼래?"), ("bub", .77, .45, 220, 26, "오늘 오후<br>전 고객 한 번에")])),
  # 「Agent, 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
  "sdk1": ("Agent, 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
      [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),
