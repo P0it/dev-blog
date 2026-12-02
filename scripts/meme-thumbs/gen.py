@@ -170,6 +170,8 @@ P_OTHER = {
      [("labA", .5, .1, 900, 38, "Agent가 이상했던 건지"), ("labA", .5, .9, 900, 38, "고객이 잘못 안 건지")])),
  "prod15": ("Agent를 운영에 올리면", 15, ("handshake.jpg", "fit", None, "context propagation", "로그는 둘 다 정상,<br>수거는 <em>두 번</em> 옴",
      [("tag", .2, .42, 0, 26, "환불 Agent 로그", 0), ("tag", .8, .42, 0, 26, "택배 MCP 로그", 0), ("tag", .5, .1, 0, 28, "나는 정상이었음", 0)])),
+ "prod16": ("Agent를 운영에 올리면", 16, ("scooby.jpg", "split", None, "비용 귀속 · p95 · SLO", "청구서 세 배,<br>벗겨 보니 <em>고객 한 명</em>",
+     [("lab", .25, .1, 240, 28, "11월 LLM 요금 3배"), ("lab", .25, .6, 240, 28, "30초마다 묻는<br>스크립트")])),
  # 「Agent SDK로 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
  "sdk1": ("Agent SDK로 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
      [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),

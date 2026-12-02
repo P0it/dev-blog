@@ -62,7 +62,7 @@
 |---|---|---|---|---|
 | 14 | "어제 Agent가 이상했어요"라는 말을 들으면 무엇부터 열어 볼까요? `agent-trace-span-otel-pii` | 환불 거절 신고에 로그는 POST /chat 200 한 줄뿐인 장면, span 폭포, Anthropic postmortem 2025-09-17(신고를 변경과 잇지 못함·개인정보 장치가 재현을 막음), span에 적을 값과 OTel GenAI 이름(semantic-conventions-genai, Development), 배포 ID, ID·숫자는 남기고 본문은 가려 따로(Opt-In·_ref), 대화 ID → 문서 ID → 배포 ID로 원인 좁히기. OpenAI Agents SDK set_trace_processors + 가리는 exporter 코드 | basics 15 | 발행 |
 | 15 | 여러 Agent를 거친 요청 하나를 한 줄로 이으려면? `agent-context-propagation-traceparent-mcp` | 접수 Agent → 환불 Agent → 택배 MCP를 거친 반품이 수거를 두 번 예약했는데 trace가 셋으로 끊긴 장면, Anthropic 멀티 Agent 연구 시스템(전체 trace를 붙이고서야 원인), W3C traceparent 구성, 넘기는 길(HTTP·큐·MCP·승인 대기), MCP params._meta와 SEP-414(mcp 2.3.0 자동 주입), 이은 trace로 본 재시도 중복, baggage는 경계에서 빼기. Claude API + OpenTelemetry 코드 | basics 14 | 발행 |
-| 16 | 이번 달 LLM 비용은 어느 고객과 기능이 썼을까요? | 비용 귀속, p95, SLO·error budget, 알림 | — | 계획 |
+| 16 | 이번 달 LLM 비용은 어느 고객과 기능이 썼을까요? `agent-cost-attribution-p95-slo` | 모델별 합계뿐인 청구서(세 배), Anthropic 주간 한도(2025-07-28, $200 요금제로 수만 달러·5% 미만), 제공사 API는 project·API 키·모델까지(OpenAI user_id는 조직 구성원), 호출마다 고객·기능·토큰·시간을 적는 장부, cached·reasoning 토큰과 Claude/OpenAI input_tokens 차이, 고객 한 명 39%·기능 하나 60%, 평균 2초가 가린 p95, SLI·SLO·error budget·burn rate와 SRE 워크북 14.4/6/1 표·짧은 창, 고객별 하루 예산과 hand_over. OpenAI Agents SDK 코드 | — | 발행 |
 
 ### Part 5. 잘한다는 증명
 
