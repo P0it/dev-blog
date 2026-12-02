@@ -18,7 +18,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "scooby.jpg": "2eeunw.jpg", "exit.jpg": "22bdq6.jpg", "catwoman.jpg": "345v97.jpg", "spidey.jpg": "1tkjq9.jpg",
            "handshake.jpg": "28j0te.jpg", "dragon.jpg": "33e92f.jpg", "panik.png": "3qqcim.png", "skeleton.jpg": "2fm6x.jpg",
            "always.png": "46e43q.png", "oprah.jpg": "gtj5t.jpg", "trade.jpg": "54hjww.jpg",
-           "shaq.jpg": "1nck6k.jpg"}
+           "shaq.jpg": "1nck6k.jpg", "bernie.jpg": "3oevdk.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -112,6 +112,8 @@ P_OTHER = {
      [("bub", .25, .27, 270, 36, "새벽 3시<br>상담원"), ("bub", .25, .77, 270, 36, "주문 검색<br>412번째<br>Agent"), ("cov", .75, .48, 230, 34, "쿨쿨"), ("cov", .72, .94, 260, 34, "한 번 더!")])),
  "prod2": ("Agent를 운영에 올리면", 2, ("exit.jpg", "split", None, "타임아웃과 재시도", "답 없는 결제 API,<br><em>언제까지</em> 기다려?",
      [("lab", .42, .32, 230, 22, "답 올 때까지<br>기다리기"), ("lab", .82, .32, 200, 22, "8초에서 끊고<br>고객에게 안내"), ("lab", .4, .86, 200, 26, "Agent")])),
+ "prod3": ("Agent를 운영에 올리면", 3, ("bernie.jpg", "split", None, "durable execution · 멱등 키", "다시 뜬 서버가<br>환불을 <em>또</em> 보냈다",
+     [("sub", .5, .835, 520, 32, "다시 한 번 환불을 부탁드립니다")])),
 }
 NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
