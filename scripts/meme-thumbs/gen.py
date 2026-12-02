@@ -164,6 +164,8 @@ P_OTHER = {
      [("tag", .62, .09, 0, 24, "run_python 도구", 0), ("tag", .3, .45, 0, 24, "서버에서 바로 실행", 0), ("tag", .62, .73, 0, 24, ".env 출력됨", 0)])),
  "prod12": ("Agent를 운영에 올리면", 12, ("mocking.jpg", "fit", None, "memory · RAG · MCP 오염", "리뷰 한 줄을<br>Agent가 <em>120번</em> 따라 함",
      [("tag", .5, .07, 0, 24, "리뷰: 반품비 무료래요", 0), ("tag", .5, .88, 0, 24, "Agent: 반품비 무료입니다~", 0)])),
+ "prod13": ("Agent를 운영에 올리면", 13, ("anakin.png", "fit", None, "red teaming · tool gateway", "방어는 다 넣었는데<br>키가 <em>오류</em>로 샘",
+     [("labA", .25, .4, 270, 30, "방어는<br>다 넣었어"), ("labA", .75, .4, 270, 30, "직접 공격도<br>해 봤지?"), ("labA", .75, .88, 270, 30, "…직접 공격도<br>해 봤지?")])),
  # 「Agent SDK로 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
  "sdk1": ("Agent SDK로 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
      [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),

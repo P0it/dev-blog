@@ -54,7 +54,7 @@
 | 10 | Agent는 누구의 권한으로 일해야 할까요? `agent-identity-delegated-permission` | 관리자 키로 남의 주문 배송지를 바꾼 장면, Salesloft Drift 2025(GTIG), 요청자 권한과 Agent 권한이 겹치는 곳(겹치는 원), 위임 토큰 RFC 8693 sub·act·짧은 수명, LLM 밖 정책 확인과 RBAC·ABAC 표, Agent마다 따로 둔 신원과 기록. OpenAI Agents SDK context 코드 | basics 13 | 발행 |
 | 11 | Agent에게 터미널을 줘도 될까요? `agent-sandbox-code-execution` | 매출 CSV 상품 이름에 숨긴 지시로 .env가 출력된 장면, Amazon Q Developer 확장 2025(AWS-2025-015·CVE-2025-8217), 코드 실행 도구가 다른 점, 파일·네트워크·자원을 막는 sandbox(Anthropic: 둘 다 필요), 컨테이너·gVisor·microVM, 넣고 꺼내는 길과 출력 자르기, 브라우저 Agent. Claude API + docker 코드 | at-work 11 | 발행 |
 | 12 | 상품 후기 한 줄이 Agent 기억에 남으면 어떻게 될까요? `agent-memory-rag-mcp-poisoning` | "반품비 무료" 후기가 memory에 남아 120명에게 안내된 장면, Gemini memory 공격(Rehberger 2025), PoisonedRAG(글 5개로 90%), MCP tool poisoning·rug pull(Invariant), postmark-mcp 1.0.16 BCC 백도어, 출처를 단 memory·색인 나누기·도구 설명 고정. OpenAI Agents SDK MCP tool_filter 코드 | basics 16·23 | 발행 |
-| 13 | 이 방어들이 정말 막는지 어떻게 확인할까요? | tool gateway, secret 을 Agent 밖에 두기, red teaming, 보안 eval | — | 계획 |
+| 13 | 이 방어들이 정말 막는지 어떻게 확인할까요? `agent-security-red-team-gateway-eval` | 출시 전날 레드팀 시험에서 오류 응답에 실린 쿠폰 API 키가 채팅창에 찍힌 장면, EchoLeak(CVE-2025-32711, 방어 세 겹 비켜 가기), "The Attacker Moves Second"(준비된 공격 1% → 고친 공격 95%+, 사람 100%), 키를 Agent 밖에 두는 tool gateway·Claude vault(나가는 요청만 바꿈), 레드팀 시험지, 가짜 키 canary, 공격 성공률 + 정상 처리율 한 쌍. Claude API(messages.parse로 공격 바꿔 쓰기) 코드 | — | 발행 |
 
 ### Part 4. 들여다보기
 
