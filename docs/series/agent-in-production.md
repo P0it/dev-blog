@@ -87,7 +87,7 @@
 |---|---|---|---|---|
 | 24 | Agent가 한 일을 6개월 뒤에도 증명할 수 있을까요? | Air Canada 챗봇 판정(2024-02)과 고객 스크린숏, trace와 audit trail의 차이, 남길 것·가릴 것, hash 사슬과 매시간 봉인(CloudTrail digest·S3 Object Lock), 전자상거래법 시행령 보존 기간, OpenAI Agents SDK 코드 | basics 11 | 발행 `agent-audit-trail-tamper-evident` |
 | 25 | Agent가 기억한 고객 정보는 언제 지워야 할까요? | 이루다 처분(2021-04, 탈퇴 회원 정보 미파기 포함), 고객 정보가 남는 다섯 곳, memory tool 저장 전 거르기, 오래 안 읽은 기억 지우기와 개인정보보호법 제21조, 인자 없는 삭제 도구, crypto-shredding과 결제 기록 분리 보관 순서. Claude memory tool 코드 | basics 6 | 발행 `agent-memory-retention-erasure` |
-| 26 | 우리 Agent는 법이 말하는 '고영향 AI'일까요? | 인공지능기본법·EU AI Act가 설계에서 바꾸는 것(고지·감독·문서), NIST AI RMF·ISO 42001 | — | 계획 |
+| 26 | 우리 Agent는 법이 말하는 '고영향 AI'일까요? | Apple Card 한도와 DFS 보고서(2021-03, 차별 증거 없음·투명성 부족), 후불결제 한도 기능과 제2조 제4호 '대출 심사', 제31조 AI 사전 고지와 EU 제50조, 제34조 다섯 책무를 고객 안내문으로, EU 부속서 III 고위험 2027-12-02(Digital Omnibus), NIST AI RMF·ISO/IEC 42001. OpenAI Agents SDK 배포 전 검사 코드 | — | 발행 `agent-high-impact-ai-law` |
 
 ## 코드 ↔ 설명 색
 
