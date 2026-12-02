@@ -1,9 +1,12 @@
-import base64, io, os, sys
+import base64, io, os, re, sys
 # 밈 썸네일(1200×630) — 「AI Agent, 기초부터 하나씩」 형식. 규약: .claude/commands/basics.md 「썸네일」
 #   python scripts/meme-thumbs/gen.py            → 임시 폴더에 all.html 을 만든다(밈 원본은 imgflip 에서 받아 캐시)
 #   node scripts/meme-thumbs/render.mjs          → 편마다 o<번호>.jpg 로 찍는다
 #   npm run thumb -- <slug> --image <임시폴더>/o<번호>.jpg   → 올리고 cover_image 를 바꾼다
-# 새 편은 아래 P 에 한 줄 더한다: (밈 파일, 모드, 위치, 윗줄 키워드, 큰 문구, 밈 속 대사)
+# 새 편은 아래 P 에 한 줄 더한다: (밈 파일, 모드, 위치, 주제(기록용), 큰 문구, 밈 속 대사). python gen.py 3 7 처럼 번호를 주면 그 편만 만든다
+# 배치(2026-12-02): 밈은 자르지 않고 통째로 넣고 남는 곳은 흐린 밈으로 채운다. 가로로 긴 밈(가로/세로 > 1.3)은 위에 폭 가득 + 제목 아래,
+#   정사각형·세로 밈은 왼쪽 높이 가득 + 제목 오른쪽(낱말 단위 줄바꿈). 원본 가장자리 흰 띠는 trim_white 로 자른다(NOTRIM 예외).
+#   모드·위치 값은 이제 쓰지 않는다(예전 화면 전체 방식의 흔적) — 대사 좌표는 lab/bub/cov=원본 비율, labA=밈 칸 안 비율
 #   모드 full=화면 전체(cover, 위치 x%,y%) · split=세로로 긴 밈을 왼쪽에 높이 꽉, 오른쪽 검은 판 · crop=(x,y,확대폭px)로 한 칸만
 #   대사 종류 lab=흰 글씨+검은 테두리 · bub=검은 글씨(흰 말칸 위) · cov=흰 판으로 원문을 가리고 검은 글씨 · 끝에 A=캔버스 비율 좌표
 import tempfile, urllib.request
@@ -22,21 +25,41 @@ F = "file:///C:/GitHub/dev-blog/public/fonts/"
 W, H = 1200, 630
 
 
-def data(f):
+def trim_white(im, thr=242, frac=0.985):
+    """밈 원본 가장자리의 흰 띠(원래 자막 자리)를 잘라 낸다. 줄의 98.5%가 흰색이면 띠로 본다."""
+    g = im.convert("L"); w, h = g.size; px = g.load()
+    def white_row(y): return sum(1 for x in range(0, w, 2) if px[x, y] >= thr) >= frac * len(range(0, w, 2))
+    def white_col(x): return sum(1 for y in range(0, h, 2) if px[x, y] >= thr) >= frac * len(range(0, h, 2))
+    t = 0
+    while t < h // 3 and white_row(t): t += 1
+    b = h
+    while b > h * 2 // 3 and white_row(b - 1): b -= 1
+    l = 0
+    while l < w // 3 and white_col(l): l += 1
+    r = w
+    while r > w * 2 // 3 and white_col(r - 1): r -= 1
+    return im.crop((l, t, r, b)), (l, t, w, h)
+
+
+def data(f, trim=True):
     path = os.path.join(CACHE, f)
     if not os.path.exists(path):
         req = urllib.request.Request("https://i.imgflip.com/" + IMGFLIP[f], headers={"User-Agent": "Mozilla/5.0"})
         open(path, "wb").write(urllib.request.urlopen(req, timeout=30).read())
     im = Image.open(path).convert("RGB")
     im.thumbnail((1800, 1800))
+    off = (0, 0, im.width, im.height)
+    if trim:
+        im, off = trim_white(im)
     b = io.BytesIO(); im.save(b, "JPEG", quality=88)
-    return im.size, "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
+    return im.size, off, "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
 
 
 # 편: (파일, 모드, (위치 x%,y%) 또는 확대, 윗줄 키워드, 큰 문구, 라벨들)
 # 라벨: (종류, x비율, y비율, 너비px, 글자px, 글)  종류 lab=흰 글씨+검은 테두리, bub=검은 글씨, cov=흰 판 위 검은 글씨
 P = {
- 1: ("drake.jpg", "crop", (0, -1230, 2400), "Tool Calling", "AI한테 <em>떡볶이</em><br>시켜 봤습니다", []),
+ 1: ("drake.jpg", "fit", None, "Tool Calling", "AI한테 <em>떡볶이</em><br>시켜 봤습니다",
+     [("bub", .75, .25, 270, 34, "그냥 말만<br>하는 AI"), ("bub", .75, .75, 270, 34, "떡볶이까지<br>시키는 AI")]),
  2: ("pikachu.jpg", "full", (50, 80), "messages · 토큰", "방금 말했는데<br>LLM은 <em>처음 듣는다</em>",
      [("labA", .5, .1, 1000, 52, "아까 말한 내 이름 기억해?")]),
  3: ("buttons.jpg", "split", None, "도구 설명 · JSON Schema", "도구 이름이 비슷하면<br>LLM도 <em>땀 흘린다</em>",
@@ -56,7 +79,7 @@ P = {
  10: ("exit.jpg", "split", None, "LangGraph", "Agent 흐름은<br><em>내가</em> 정한다",
      [("lab", .42, .32, 230, 22, "LLM에게 맡기기"), ("lab", .82, .32, 200, 22, "그래프로<br>직접 정하기"), ("lab", .4, .86, 200, 26, "내 Agent")]),
  11: ("catwoman.jpg", "full", (50, 100), "Human-in-the-loop", "결제 전에<br><em>사람한테</em> 먼저 묻기",
-     [("labA", .25, .1, 520, 40, "49인치 두 대 결제하지 마!!"), ("labA", .77, .1, 400, 40, "결제 완료")]),
+     [("labA", .25, .1, 420, 30, "49인치 두 대 결제하지 마!!"), ("labA", .77, .1, 300, 32, "결제 완료")]),
  12: ("spidey.jpg", "full", (50, 30), "MCP", "같은 도구를<br><em>또</em> 붙이고 있다면",
      [("lab", .25, .1, 460, 32, "Agent A의 주문 조회 도구"), ("lab", .75, .1, 460, 32, "Agent B의 주문 조회 도구")]),
  13: ("handshake.jpg", "full", (50, 40), "MCP 서버", "한 번 만들면<br><em>어디서든</em> 붙는다",
@@ -68,70 +91,81 @@ P = {
  16: ("pigeon.jpg", "full", (50, 22), "Prompt Injection", "이것은…<br><em>지시</em>입니까?",
      [("labA", .8, .1, 300, 40, "문서 속 한 줄")]),
  17: ("skeleton.jpg", "full", (50, 30), "FastAPI · SSE", "사용자는 30초를<br><em>기다려 주지</em> 않는다",
-     [("labA", .5, .1, 1000, 50, "첫 글자 기다리는 사용자")]),
+     [("labA", .5, .08, 300, 30, "첫 글자 기다리는<br>사용자")]),
  18: ("batman.jpg", "full", (50, 22), "Middleware", "고객 번호 보내려다<br><em>맞은</em> 썰",
-     [("bub", .22, .1, 520, 44, "고객 번호 그대로<br>LLM한테 보내…"), ("bub", .76, .1, 480, 84, "가려!!")]),
+     [("bub", .22, .1, 300, 32, "고객 번호 그대로<br>LLM한테 보내…"), ("bub", .76, .1, 300, 60, "가려!!")]),
  19: ("always.png", "full", (50, 50), "LangGraph", "create_agent는<br>원래 <em>그래프</em>였다",
      [("lab", .45, .14, 460, 34, "잠깐, create_agent가<br>그래프였어?"), ("lab", .82, .14, 330, 34, "원래 그랬어")]),
  20: ("oprah.jpg", "full", (50, 20), "LangGraph Send", "다섯 건을<br><em>동시에</em> 맡기면",
      [("labA", .5, .1, 1100, 54, "너도 요약! 너도 요약!")]),
  21: ("harold.jpg", "full", (50, 100), "Retry · Time Travel", "결제 API 또 죽음<br><em>근데 괜찮음</em>", []),
- 22: ("monkey.jpg", "crop", (-150, -520, 1500), "Deep Agents", "3시간 일 시키면<br>Agent도 <em>까먹음</em>", []),
+ 22: ("monkey.jpg", "fit", None, "Deep Agents", "3시간 일 시키면<br>Agent도 <em>까먹음</em>",
+     [("labA", .5, .12, 900, 34, "1번 쇼핑몰… 뭐였더라")]),
  23: ("trade.jpg", "full", (50, 48), "MCP 클라이언트", "남의 MCP 서버<br>그냥 <em>붙여도</em> 될까",
-     [("labA", .5, .1, 1100, 46, "규정 검색 공짜로 줄게, 도구 자리만 줘")]),
+     [("cov", .27, .175, 220, 20, "내가 받는 것:<br>너희 도구 자리"), ("cov", .73, .175, 220, 20, "너가 받는 것:<br>공짜 규정 검색")]),
 }
 # 같은 형식의 다른 시리즈 — 키: 파일 이름에 쓸 id, 값: (시리즈 이름, 편 번호, P 와 같은 튜플)
 P_OTHER = {
  "prod1": ("Agent를 운영에 올리면", 1, ("shaq.jpg", "split", None, "반복과 예산", "없는 주문 찾느라<br>밤새 <em>412번</em> 검색",
      [("bub", .25, .27, 270, 36, "새벽 3시<br>상담원"), ("bub", .25, .77, 270, 36, "주문 검색<br>412번째<br>Agent"), ("cov", .75, .48, 230, 34, "쿨쿨"), ("cov", .72, .94, 260, 34, "한 번 더!")])),
 }
+NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
+BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
 css = f"""
 @font-face{{font-family:PB;src:url('{F}Pretendard-Black.otf')}}
 @font-face{{font-family:PX;src:url('{F}Pretendard-ExtraBold.otf')}}
 *{{box-sizing:border-box}} body{{margin:0;background:#000}}
 .th{{position:relative;width:{W}px;height:{H}px;overflow:hidden;background:#0e0f10}}
+.blur{{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(34px) brightness(.5) saturate(1.2)}}
+.meme{{position:absolute;background-size:100% 100%;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.45)}}
 .bg{{position:absolute;background-repeat:no-repeat}}
-.shade{{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.66) 48%,rgba(0,0,0,0) 78%)}}
-.k{{position:absolute;bottom:300px;font:34px PX;color:#fff;letter-spacing:-.01em;white-space:nowrap}}
-.k:before{{content:'';display:inline-block;width:18px;height:18px;border-radius:50%;background:#69C5AA;margin-right:10px;vertical-align:1px}}
-.k i{{font-style:normal;color:rgba(255,255,255,.55);margin-left:10px}}
-.h{{position:absolute;bottom:52px;font-family:PB;font-size:104px;line-height:1.1;letter-spacing:-.04em;color:#fff}}
+.shade{{position:absolute;left:0;right:0;bottom:0;height:300px;background:linear-gradient(to top,rgba(0,0,0,.85),rgba(0,0,0,0))}}
+.h{{position:absolute;bottom:40px;word-break:keep-all;font-family:PB;font-size:84px;line-height:1.1;letter-spacing:-.04em;color:#fff}}
 .h em{{font-style:normal;color:#69C5AA}}
-.sp .k{{bottom:auto;top:56px;font-size:30px}} .sp .h{{font-size:80px;bottom:56px}}
-.lab{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PB;color:#fff;-webkit-text-stroke:8px #000;paint-order:stroke fill;line-height:1.12;letter-spacing:-.02em}}
+.h.side{{top:50%;bottom:auto;transform:translateY(-50%);font-size:70px;line-height:1.14}}
+.shade.side{{top:0;bottom:0;right:0;width:auto;height:auto;background:linear-gradient(to right,rgba(0,0,0,.35),rgba(0,0,0,.72))}}
+.lab{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PB;color:#fff;-webkit-text-stroke:7px #000;paint-order:stroke fill;line-height:1.12;letter-spacing:-.02em}}
 .bub{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;letter-spacing:-.02em}}
-.cov{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;background:#fff;border-radius:40px;padding:16px 10px}}
+.cov{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;background:#fff;border-radius:40px;padding:14px 10px}}
 """
 out = []
-ENTRIES = [(n, "AI Agent, 기초부터 하나씩", n, v) for n, v in sorted(P.items())] + [(k, sn, num, v) for k, (sn, num, v) in P_OTHER.items()]
-for n, series_name, num, (f, mode, pos, kw, head, labs) in ENTRIES:
-    (iw, ih), url = data(f)
-    # 목록에서 1/3 크기로 줄어도 읽히게 윗줄은 짧게 — 시리즈 이름은 목록·글 페이지에 이미 있다(2026-12-02)
-    kick = f'<div class="k">#{num}<i>{kw}</i></div>'
-    if mode == "split":
-        s = H / ih; dw = iw * s; ox, oy = 0, 0
-        bg = f'<div class="bg" style="left:0;top:0;width:{dw:.0f}px;height:{H}px;background-image:url({url});background-size:100% 100%"></div>'
-        left = dw + 48
-        txt = f'<div class="sp">{kick.replace(chr(34)+"k"+chr(34), chr(34)+"k"+chr(34)+f" style={chr(34)}left:{left:.0f}px{chr(34)}")}<div class="h" style="left:{left:.0f}px;right:40px">{head}</div></div>'
-        shade = ""
-    elif mode == "crop":
-        bx, by, bw = pos; s = bw / iw; ox, oy = bx, by
-        bg = f'<div class="bg" style="inset:0;background-image:url({url});background-size:{bw}px auto;background-position:{bx}px {by}px"></div>'
-        txt = kick.replace('class="k"', 'class="k" style="left:60px"') + f'<div class="h" style="left:58px;right:58px">{head}</div>'
+ENTRIES = [(n, v) for n, v in sorted(P.items())] + [(k, v) for k, (sn, num, v) in P_OTHER.items()]
+ONLY = set(sys.argv[1:])
+for n, (f, mode, pos, kw, head, labs) in ENTRIES:
+    if ONLY and str(n) not in ONLY:
+        continue
+    split = mode == "split"
+    (iw, ih), (l0, t0, ow, oh), url = data(f, trim=not split and f not in NOTRIM)
+    if iw / ih > 1.3:
+        # 가로로 긴 밈 — 위쪽에 폭 가득, 제목은 아래 두 줄
+        BX, BY, BW, BH = 40, 24, W - 80, 392
+        s = min(BW / iw, BH / ih); mw, mh = iw * s, ih * s
+        ox, oy = (W - mw) / 2, BY + (BH - mh) / 2
+        avail = W - 120
+        longest = max(len(re.sub(r"<[^>]+>", "", ln)) for ln in head.split("<br>"))
+        hfs = min(80, int(avail / (longest * 0.97)))
+        txt = f'<div class="h" style="left:60px;right:60px;bottom:34px;font-size:{hfs}px">{head}</div>'
         shade = '<div class="shade"></div>'
     else:
-        px, py = pos; s = max(W / iw, H / ih); dw, dh = iw * s, ih * s
-        ox, oy = (W - dw) * px / 100, (H - dh) * py / 100
-        bg = f'<div class="bg" style="inset:0;background-image:url({url});background-size:cover;background-position:{px}% {py}%"></div>'
-        txt = kick.replace('class="k"', 'class="k" style="left:60px"') + f'<div class="h" style="left:58px;right:58px">{head}</div>'
-        shade = '<div class="shade"></div>'
+        # 정사각형·세로로 긴 밈 — 왼쪽에 높이 가득, 제목은 오른쪽
+        MW, PADM = 640, 24
+        s = min((MW - PADM * 2) / iw, (H - PADM * 2) / ih); mw, mh = iw * s, ih * s
+        ox, oy = PADM, (H - mh) / 2
+        left = ox + mw + 44
+        avail = W - left - 44
+        # 칸이 좁으니 정해 둔 줄바꿈 대신 낱말 단위로 서너 줄 접히게 한다
+        txt = f'<div class="h side" style="left:{left:.0f}px;right:44px;font-size:70px">{head.replace("<br>", " ")}</div>'
+        shade = '<div class="shade side" style="left:{0:.0f}px"></div>'.format(ox + mw)
+    bg = (f'<div class="blur" style="background-image:url({url})"></div>'
+          f'<div class="meme" style="left:{ox:.0f}px;top:{oy:.0f}px;width:{mw:.0f}px;height:{mh:.0f}px;background-image:url({url})"></div>')
     lab_html = ""
     for kind, fx, fy, w, fs, t in labs:
-        if kind.endswith("A"):
-            kind = kind[:-1]; x = fx * W; y = fy * H
-        else:
-            x = ox + fx * iw * s; y = oy + fy * ih * s
-        lab_html += f'<div class="{kind}" style="left:{x:.0f}px;top:{y:.0f}px;width:{w}px;font-size:{fs}px">{t}</div>'
+        if kind.endswith("A"):   # 밈 칸 안 비율 좌표(위쪽 자막 등)
+            kind = kind[:-1]; x = ox + fx * mw; y = oy + fy * mh
+        else:                    # 밈 원본 비율 좌표 → 흰 띠를 자른 만큼 옮긴다
+            x = ox + (fx * ow - l0) * s; y = oy + (fy * oh - t0) * s
+        fs2 = round(fs * s * (ow / iw if not split else 1) * 1.6) if False else fs
+        lab_html += f'<div class="{kind}" style="left:{x:.0f}px;top:{y:.0f}px;width:{w}px;font-size:{fs2}px">{t}</div>'
     out.append(f'<div id="t{n}"><div class="th">{bg}{lab_html}{shade}{txt}</div></div>')
 open(os.path.join(CACHE, "all.html"), "w", encoding="utf-8").write(f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head><body>' + "".join(out) + "</body></html>")
 print("ok", len(out))

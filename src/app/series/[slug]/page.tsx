@@ -70,12 +70,12 @@ export default async function SeriesPage({
           {posts.map((p, i) => (
             <li key={p.slug} className="series-ep">
               <Link href={`/posts/${p.slug}`} className="series-ep-link">
-                {/* 시선이 왼쪽에서 시작하니 썸네일을 왼쪽에 크게, 편 번호는 썸네일 위에(2026-12-02) */}
+                {/* 한 줄에 한 편 — 썸네일(밈 카드)을 왼쪽에 크게, 번호는 제목 위 작은 글자(2026-12-02) */}
                 <div className="series-ep-thumb">
                   <CoverThumb post={p} />
-                  <span className="series-ep-idx">{String(i + 1).padStart(2, "0")}</span>
                 </div>
                 <div className="series-ep-body">
+                  <span className="series-ep-idx">{String(i + 1).padStart(2, "0")}</span>
                   <h3 className="series-ep-title">{p.title}</h3>
                   {p.excerpt && <p className="series-ep-excerpt">{p.excerpt}</p>}
                 </div>
