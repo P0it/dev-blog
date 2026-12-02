@@ -70,7 +70,7 @@
 |---|---|---|---|---|
 | 17 | 같은 문제를 다섯 번 풀리면 몇 번 맞힐까요? `agent-eval-trials-pass-k-outcome` | 한 번씩 풀려 85%로 배포했다가 맞힌 교환 문제가 틀린 장면, 다섯 문제×다섯 trial 격자, τ-bench retail(gpt-4o 첫 시도 61.2%·pass^8 25% 미만, 교환 도구 한 번 규칙 위반, 가짜 고객 temperature 1.0), pass@k·pass^k 곡선(75% → 42%)과 조합식 표, 말 대신 DB outcome 채점, 도구 순서 대신 규칙만(Opus 4.5 τ2-bench 빈틈 사례), 20~50문제·trial 격리·transcript 읽기. Claude API 코드 | basics 15 | 발행 |
 | 18 | 채점하는 LLM은 누가 채점할까요? `agent-llm-judge-bias-human-calibration` | 새 프롬프트가 낫다는 LLM 판정 70%가 길어진 답 때문이었던 장면, MT-Bench(2023)의 순서 바꿔 같은 판정 비율·늘려 쓴 답에 속은 비율, OpenAI GPT-4o 아첨 사고(오프라인 평가·A/B 통과, 전문가의 "이상하다" 넘김, 좋아요 보상 신호, 4/28 되돌림), 사람 점수 대조표와 틀리는 방향, 순서 바꿔 두 번·통과/실패·이유 먼저·기준마다 따로, Wilson 신뢰 구간(20·50·200개), 운영 중 매주 표본 재채점. OpenAI Responses API 코드 | basics 15, at-work 10 | 발행 |
-| 19 | 프롬프트 한 줄 고친 게 어디를 망가뜨렸을까요? | mock tool, 가짜 사용자 시뮬레이션, 회귀 세트, CI 게이트, 운영 중 평가 | — | 계획 |
+| 19 | 프롬프트 한 줄 고친 게 어디를 망가뜨렸을까요? `agent-prompt-regression-eval-ci-gate` | "답은 세 문장 안으로" 한 줄로 반품 기한이 빠진 장면, Anthropic 2026-04-23 사후 분석(Claude Code 길이 제한 한 줄, 돌린 평가는 통과·넓은 평가에서 3% 하락, 4/16 → 4/20 되돌림, ablation), 평균 90%가 가린 묶음별 회귀(반품 안내 6/10), mock 도구·가짜 고객 세로 줄 그림, CI 게이트(꼭 통과 묶음 100%·떨어져도 되는 폭) 노선도, 운영 중 평가와 실패를 회귀 세트로. Claude API 코드 | — | 발행 |
 
 ### Part 6. 플랫폼으로
 
