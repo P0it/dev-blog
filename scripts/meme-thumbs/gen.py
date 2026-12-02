@@ -18,7 +18,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "scooby.jpg": "2eeunw.jpg", "exit.jpg": "22bdq6.jpg", "catwoman.jpg": "345v97.jpg", "spidey.jpg": "1tkjq9.jpg",
            "handshake.jpg": "28j0te.jpg", "dragon.jpg": "33e92f.jpg", "panik.png": "3qqcim.png", "skeleton.jpg": "2fm6x.jpg",
            "always.png": "46e43q.png", "oprah.jpg": "gtj5t.jpg", "trade.jpg": "54hjww.jpg",
-           "shaq.jpg": "1nck6k.jpg", "bernie.jpg": "3oevdk.jpg", "gru.jpg": "26jxvz.jpg"}
+           "shaq.jpg": "1nck6k.jpg", "bernie.jpg": "3oevdk.jpg", "gru.jpg": "26jxvz.jpg", "nut.jpg": "1yxkcp.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -117,6 +117,8 @@ P_OTHER = {
  "prod4": ("Agent를 운영에 올리면", 4, ("gru.jpg", "fit", None, "동시성 · lease", "머그컵은 1개<br>약속은 <em>2번</em>",
      [("bub", .38, .28, 150, 22, "재고 확인:<br>1개 남음"), ("bub", .88, .29, 150, 22, "고객에게<br>보낸다고 답함"),
       ("bub", .38, .79, 150, 22, "재고를<br>0으로 씀"), ("bub", .88, .79, 150, 22, "옆 Agent도<br>똑같이 함")])),
+ "prod5": ("Agent를 운영에 올리면", 5, ("nut.jpg", "fit", None, "위험도 분류 · 승인 피로", "읽지도 않고<br><em>승인</em> 누르는 중",
+     [("lab", .27, .66, 220, 40, "승인"), ("lab", .3, .14, 330, 30, "오늘 340번째<br>승인 요청")])),
 }
 NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
