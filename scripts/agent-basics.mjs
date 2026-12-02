@@ -1,5 +1,5 @@
 // 한 열 입문 형식(/basics) 원고 도구. 규약: docs/series/agent-basics.md 「형식」, 절차: /basics
-// 이 형식을 쓰는 시리즈는 아래 SERIES 표(agent-basics, agent-at-work, agent-sdk-handson, agent-in-production). 스타일 한 벌을 함께 쓴다.
+// 이 형식을 쓰는 시리즈는 아래 SERIES 표(agent-basics, agent-at-work, agent-sdk-handson, agent-in-production, llm-infra-inside). 스타일 한 벌을 함께 쓴다.
 //
 //   npm run basics -- new <편 번호> <slug> "<제목>" [--series agent-at-work]
 //                                                     새 원고 뼈대(프런트매터 + 공통 스타일 + 섹션 틀). 시리즈 기본값은 agent-basics
@@ -27,6 +27,7 @@ const SERIES = {
   "agent-at-work": { name: "Agent를 일하게 만들기", plan: "docs/series/agent-at-work.md" },
   "agent-sdk-handson": { name: "Agent SDK로 직접 만들어 보기", plan: "docs/series/agent-sdk-handson.md" },
   "agent-in-production": { name: "Agent를 운영에 올리면", plan: "docs/series/agent-in-production.md" },
+  "llm-infra-inside": { name: "LLM 인프라 들여다보기", plan: "docs/series/llm-infra-inside.md" },
 };
 
 const seriesSlugs = () => readdirSync(POSTS).filter((f) => f.endsWith(".html"))
