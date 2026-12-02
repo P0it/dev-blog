@@ -80,6 +80,7 @@ series_order: ${n}
 
 <div class="rw">
   <h1>${title}</h1>
+  <ul class="rw-kw"><li>(이번 편 키워드 3~6개)</li></ul>
   <p class="rw-lead">(사용자가 겪는 장면 → 질문 두 개. 안내 줄·요약 상자 없이)</p>
 
   <section>
