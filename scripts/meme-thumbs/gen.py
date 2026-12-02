@@ -22,7 +22,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "changemind.jpg": "24y43o.jpg", "bellcurve.png": "8tw3vb.png", "rollsafe.jpg": "1h7in3.jpg", "anakin.png": "5c7lwq.png",
            "fry.jpg": "1bgw.jpg", "everywhere.jpg": "1ihzfe.jpg", "skeptical.jpg": "265k.jpg", "terminator.jpg": "3po4m7.jpg",
            "grave.png": "3nx72a.png", "charlie.jpg": "1itoun.jpg", "doge.png": "43a45p.png", "pool.jpg": "46hhvr.jpg", "bart.jpg": "176h0h.jpg",
-           "disaster.jpg": "23ls.jpg", "uno.jpg": "3lmzyx.jpg", "pooh.png": "2ybua0.png"}
+           "disaster.jpg": "23ls.jpg", "uno.jpg": "3lmzyx.jpg", "pooh.png": "2ybua0.png", "bikefall.jpg": "1b42wl.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -160,6 +160,8 @@ P_OTHER = {
      [("bub", .24, .4, 220, 32, "후기 속 지시<br>따르지 않기"), ("lab", .74, .62, 200, 34, "Agent")])),
  "prod10": ("Agent를 운영에 올리면", 10, ("pooh.png", "fit", None, "권한 위임 · 최소 권한", "관리자 키 말고<br><em>그 고객 대신</em> 일하기",
      [("bub", .72, .25, 300, 34, "관리자 키 하나로<br>모든 고객 처리"), ("bub", .72, .75, 300, 34, "그 고객 대신<br>5분짜리 토큰")])),
+ "prod11": ("Agent를 운영에 올리면", 11, ("bikefall.jpg", "fit", None, "sandbox · 코드 실행", "Agent 코드를<br><em>쇼핑몰 서버에서</em> 그냥 돌림",
+     [("tag", .62, .09, 0, 24, "run_python 도구", 0), ("tag", .3, .45, 0, 24, "서버에서 바로 실행", 0), ("tag", .62, .73, 0, 24, ".env 출력됨", 0)])),
 }
 NOTRIM = {"drake.jpg", "pooh.png"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래

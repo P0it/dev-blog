@@ -52,7 +52,7 @@
 |---|---|---|---|---|
 | 9 | Agent를 붙이자 공격받을 수 있는 곳이 어디로 늘었을까요? `agent-attack-surface-trust-boundary` | 후기에 숨긴 지시로 고객 주소가 답글에 공개된 장면, Invariant GitHub MCP 2025, LLM이 받은 글을 쓴 사람별로(영수증), lethal trifecta(겹치는 원), blast radius(범위는 세션에서), 바깥 글을 읽은 실행은 내보내는 도구 막기, 위협 모델링 네 질문·OWASP Agentic Top 10 표. Claude API 코드 | basics 16 | 발행 |
 | 10 | Agent는 누구의 권한으로 일해야 할까요? `agent-identity-delegated-permission` | 관리자 키로 남의 주문 배송지를 바꾼 장면, Salesloft Drift 2025(GTIG), 요청자 권한과 Agent 권한이 겹치는 곳(겹치는 원), 위임 토큰 RFC 8693 sub·act·짧은 수명, LLM 밖 정책 확인과 RBAC·ABAC 표, Agent마다 따로 둔 신원과 기록. OpenAI Agents SDK context 코드 | basics 13 | 발행 |
-| 11 | Agent에게 터미널을 줘도 될까요? | sandbox, 컨테이너·microVM, 파일·네트워크 차단, 브라우저 | at-work 11 | 계획 |
+| 11 | Agent에게 터미널을 줘도 될까요? `agent-sandbox-code-execution` | 매출 CSV 상품 이름에 숨긴 지시로 .env가 출력된 장면, Amazon Q Developer 확장 2025(AWS-2025-015·CVE-2025-8217), 코드 실행 도구가 다른 점, 파일·네트워크·자원을 막는 sandbox(Anthropic: 둘 다 필요), 컨테이너·gVisor·microVM, 넣고 꺼내는 길과 출력 자르기, 브라우저 Agent. Claude API + docker 코드 | at-work 11 | 발행 |
 | 12 | 상품 후기 한 줄이 Agent 기억에 남으면 어떻게 될까요? | memory·RAG 오염, MCP tool poisoning·rug pull, 공급망 | basics 16·23 | 계획 |
 | 13 | 이 방어들이 정말 막는지 어떻게 확인할까요? | tool gateway, secret 을 Agent 밖에 두기, red teaming, 보안 eval | — | 계획 |
 
