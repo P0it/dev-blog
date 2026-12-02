@@ -22,7 +22,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "changemind.jpg": "24y43o.jpg", "bellcurve.png": "8tw3vb.png", "rollsafe.jpg": "1h7in3.jpg", "anakin.png": "5c7lwq.png",
            "fry.jpg": "1bgw.jpg", "everywhere.jpg": "1ihzfe.jpg", "skeptical.jpg": "265k.jpg", "terminator.jpg": "3po4m7.jpg",
            "grave.png": "3nx72a.png", "charlie.jpg": "1itoun.jpg", "doge.png": "43a45p.png", "pool.jpg": "46hhvr.jpg", "bart.jpg": "176h0h.jpg",
-           "disaster.jpg": "23ls.jpg", "uno.jpg": "3lmzyx.jpg"}
+           "disaster.jpg": "23ls.jpg", "uno.jpg": "3lmzyx.jpg", "pooh.png": "2ybua0.png"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -158,8 +158,10 @@ P_OTHER = {
      [("lab", .3, .14, 300, 34, "쿠폰 10,000장"), ("lab", .78, .93, 200, 34, "Agent")])),
  "prod9": ("Agent를 운영에 올리면", 9, ("uno.jpg", "fit", None, "공격면 · lethal trifecta", "후기 한 줄에 고객 주소<br>20개가 <em>답글로</em>",
      [("bub", .24, .4, 220, 32, "후기 속 지시<br>따르지 않기"), ("lab", .74, .62, 200, 34, "Agent")])),
+ "prod10": ("Agent를 운영에 올리면", 10, ("pooh.png", "fit", None, "권한 위임 · 최소 권한", "관리자 키 말고<br><em>그 고객 대신</em> 일하기",
+     [("bub", .72, .25, 300, 34, "관리자 키 하나로<br>모든 고객 처리"), ("bub", .72, .75, 300, 34, "그 고객 대신<br>5분짜리 토큰")])),
 }
-NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
+NOTRIM = {"drake.jpg", "pooh.png"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
 css = f"""
 @font-face{{font-family:PB;src:url('{F}Pretendard-Black.otf')}}
