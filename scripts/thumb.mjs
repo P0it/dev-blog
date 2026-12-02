@@ -1,6 +1,7 @@
 // HTML 페이지 글 썸네일 — 글의 대표 그림을 1200×630 판에 캡처해 카드·OG 이미지로 쓴다.
 //
 //   npm run thumb -- <slug> [--no-upload] [--out <dir>] [--theme light|dark]
+//   npm run thumb -- <slug> --image <파일.jpg>   이미 만든 1200×630 이미지(밈 썸네일 등)를 찍지 않고 그대로 올린다
 //
 // 원고(auto-drafts/posts/<slug>.html)에서 data-thumb 를 단 요소를 찍는다. 없으면 첫 화면의 첫 그림.
 // 썸네일로 보여 줄 상태가 따로 있으면 그 요소에 data-thumb-act="<js>" 를 단다 — el 이 그 요소다.
@@ -21,6 +22,10 @@ const upload = !args.includes("--no-upload");
 const outDir = opt("--out", join(tmpdir(), "post-thumbs"));
 const theme = opt("--theme", "light");
 const W = 1200, H = 630, PAD = 64;
+const given = opt("--image", null);
+let file;
+
+if (!given) {
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2, colorScheme: theme, reducedMotion: "reduce" });  // 움직이는 그림은 끝난 상태로 찍는다
@@ -63,10 +68,14 @@ await comp.setContent(`<html><body style="margin:0;width:${W}px;height:${H}px;ba
   <img src="data:image/png;base64,${shot.toString("base64")}" style="max-width:${W - PAD * 2}px;max-height:${H - PAD * 2}px;object-fit:contain"></body></html>`);
 await comp.waitForTimeout(300);
 mkdirSync(outDir, { recursive: true });
-const file = join(outDir, `${slug}${theme === "dark" ? "-dark" : ""}.jpg`);
+file = join(outDir, `${slug}${theme === "dark" ? "-dark" : ""}.jpg`);
 writeFileSync(file, await comp.screenshot({ type: "jpeg", quality: 88 }));
 await b.close();
 console.log(`✓ ${file}${found.marked ? "" : "  (data-thumb 없음 — 첫 그림으로 대신 찍음)"}`);
+} else {
+  file = given;
+  console.log(`✓ 찍지 않고 ${file} 을 그대로 쓴다`);
+}
 
 if (upload) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.SUPABASE_SECRET_KEY;

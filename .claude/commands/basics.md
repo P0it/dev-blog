@@ -145,9 +145,18 @@ npm run check:page -- <slug> <폴더> --dark
 ## 6. 발행
 
 ```
-npm run thumb -- <slug>                                   # data-thumb 그림으로 썸네일 (가장 대표가 되는 그림 하나에 data-thumb)
+python scripts/meme-thumbs/gen.py                          # P 표에 이 편 한 줄을 더한 뒤 — 밈 썸네일 HTML
+node scripts/meme-thumbs/render.mjs                        # 편마다 1200×630 JPEG (임시 폴더/meme-thumbs/o<번호>.jpg)
+npm run thumb -- <slug> --image <임시 폴더>/meme-thumbs/o<번호>.jpg   # 올리고 cover_image 교체
 npm run draft -- push auto-drafts/posts/<slug>.html --publish
 ```
+
+**썸네일은 밈 카드다(2026-12-02).** 글의 그림을 찍은 썸네일은 "너무 재미없다"고 해서 바꿨다.
+- 밈 한 장을 1200×630 화면 전체에 깐다(세로로 긴 밈은 왼쪽에 높이를 꽉 채우고 오른쪽 검은 판). 아래만 검은 그라데이션, 큰 흰 글씨 두 줄, 위에 작게 "AI Agent, 기초부터 하나씩 · 번호 · 주제".
+- 색은 검정·흰색, 포인트만 테마 민트(rgb 105 197 170)를 낱말 하나와 윗줄 점에. 노랑 형광펜·액자·손글씨·점무늬처럼 짜 맞춘 꾸밈은 "템플릿 같아서 AI 같다"로 접었다. 왼쪽 세로 막대도 쓰지 않는다.
+- 말투는 가벼운 반말("AI한테 떡볶이 시켜 봤습니다", "고객 번호 보내려다 맞은 썰"). "실화냐"처럼 금방 낡는 유행어는 쓰지 않는다.
+- 밈 속 말칸은 한글 대사로 바꾸고 원래 영어 글자가 비치지 않게 넉넉히 가린다. 밈 원본은 imgflip 템플릿(`api.imgflip.com/get_memes`), 23편에 쓴 밈은 같은 밈을 다른 편에 다시 쓰지 않는다.
+- 찍은 뒤 한 장씩 열어 대사가 잘리지 않았는지 본다(full 모드는 밈의 위아래가 잘린다 — 대사는 `labA` 캔버스 좌표로).
 
 - 썸네일을 열어 본다. 그림을 바꾸면 썸네일도 다시 찍는다.
 - 계획 문서의 그 편 줄에 slug 를 적고 상태를 `발행` 으로 고친다.
