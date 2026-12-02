@@ -60,7 +60,7 @@
 
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 기존 편 | 상태 |
 |---|---|---|---|---|
-| 14 | "어제 Agent가 이상했어요"라는 말을 들으면 무엇부터 열어 볼까요? | span, OpenTelemetry GenAI 규약, 남길 것·가릴 것(PII), 원인 분석 | basics 15 | 계획 |
+| 14 | "어제 Agent가 이상했어요"라는 말을 들으면 무엇부터 열어 볼까요? `agent-trace-span-otel-pii` | 환불 거절 신고에 로그는 POST /chat 200 한 줄뿐인 장면, span 폭포, Anthropic postmortem 2025-09-17(신고를 변경과 잇지 못함·개인정보 장치가 재현을 막음), span에 적을 값과 OTel GenAI 이름(semantic-conventions-genai, Development), 배포 ID, ID·숫자는 남기고 본문은 가려 따로(Opt-In·_ref), 대화 ID → 문서 ID → 배포 ID로 원인 좁히기. OpenAI Agents SDK set_trace_processors + 가리는 exporter 코드 | basics 15 | 발행 |
 | 15 | 여러 Agent를 거친 요청 하나를 한 줄로 이으려면? | context propagation, Agent 사이·MCP 너머까지 이어지는 trace | basics 14 | 계획 |
 | 16 | 이번 달 LLM 비용은 어느 고객과 기능이 썼을까요? | 비용 귀속, p95, SLO·error budget, 알림 | — | 계획 |
 
