@@ -33,7 +33,7 @@
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 기존 편 | 상태 |
 |---|---|---|---|---|
 | 1 | 밤새 주문 검색을 412번 한 Agent는 왜 멈추지 않았을까요? (`agent-runaway-loop-budget`) | 반복이 멈추는 조건, 반복 횟수 한도의 한계, 진전 없음 감지, 토큰·비용·시간 예산, 바닥났을 때 사람에게 넘기기, 하위 Agent와 나눠 쓰는 예산, Claude task budget | basics 4 | 발행 |
-| 2 | 결제 API가 30초째 답이 없으면 Agent는 무엇을 해야 할까요? | timeout, backoff·jitter, 다시 시도하면 안 되는 오류, circuit breaker, 모델 fallback | basics 21 | 계획 |
+| 2 | 결제 API가 30초째 답이 없으면 Agent는 무엇을 해야 할까요? (`agent-timeout-retry-circuit-breaker`) | timeout·마감 시간, Retry-After·같은 429의 다른 뜻, 곱해지는 재시도(LLM 겹), thundering herd·jitter(Cloudflare 2025-09-12), circuit breaker, 모델 fallback | basics 21 | 발행 |
 | 3 | 환불 도중 서버가 죽으면 고객은 두 번 환불받을까요? | durable execution, checkpoint·replay, idempotency key | basics 10·21 | 계획 |
 | 4 | 두 Agent가 같은 재고를 동시에 고치면 어떻게 될까요? | race condition, 잠금, job queue·worker, heartbeat·lease | — | 계획 |
 
@@ -99,3 +99,6 @@
 | 보라 | `ck-violet` | `max_turns`(1편) |
 | 분홍 | `ck-pink` | `task_budget`(1편) |
 | 빨강 | `ck-red` | `hand_over`(1편, 사람에게 넘기기) |
+| 파랑 | `ck-blue` | `timeout`(2편) |
+| 올리브 | `ck-olive` | `Retry-After`(2편) |
+| 초록 | `ck-green` | `Breaker`(2편, 차단기 클래스) |
