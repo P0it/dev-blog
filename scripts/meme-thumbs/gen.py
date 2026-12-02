@@ -18,7 +18,10 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "scooby.jpg": "2eeunw.jpg", "exit.jpg": "22bdq6.jpg", "catwoman.jpg": "345v97.jpg", "spidey.jpg": "1tkjq9.jpg",
            "handshake.jpg": "28j0te.jpg", "dragon.jpg": "33e92f.jpg", "panik.png": "3qqcim.png", "skeleton.jpg": "2fm6x.jpg",
            "always.png": "46e43q.png", "oprah.jpg": "gtj5t.jpg", "trade.jpg": "54hjww.jpg",
-           "shaq.jpg": "1nck6k.jpg", "bernie.jpg": "3oevdk.jpg", "gru.jpg": "26jxvz.jpg", "nut.jpg": "1yxkcp.jpg"}
+           "shaq.jpg": "1nck6k.jpg", "bernie.jpg": "3oevdk.jpg", "gru.jpg": "26jxvz.jpg", "nut.jpg": "1yxkcp.jpg",
+           "changemind.jpg": "24y43o.jpg", "bellcurve.png": "8tw3vb.png", "rollsafe.jpg": "1h7in3.jpg", "anakin.png": "5c7lwq.png",
+           "fry.jpg": "1bgw.jpg", "everywhere.jpg": "1ihzfe.jpg", "skeptical.jpg": "265k.jpg", "terminator.jpg": "3po4m7.jpg",
+           "grave.png": "3nx72a.png", "charlie.jpg": "1itoun.jpg", "doge.png": "43a45p.png", "pool.jpg": "46hhvr.jpg", "bart.jpg": "176h0h.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -119,8 +122,37 @@ P_OTHER = {
       ("bub", .38, .79, 150, 22, "재고를<br>0으로 씀"), ("bub", .88, .79, 150, 22, "옆 Agent도<br>똑같이 함")])),
  "prod5": ("Agent를 운영에 올리면", 5, ("nut.jpg", "fit", None, "위험도 분류 · 승인 피로", "읽지도 않고<br><em>승인</em> 누르는 중",
      [("lab", .27, .66, 220, 40, "승인"), ("lab", .3, .14, 330, 30, "오늘 340번째<br>승인 요청")])),
+ # 「Agent를 일하게 만들기」(agent-at-work) — 2026-12-02
+ "work1": ("Agent를 일하게 만들기", 1, ("changemind.jpg", "fit", None, "Agent vs 워크플로", "그거 Agent 말고<br>그냥 <em>if문</em>이면 됨",
+     [("cov", .645, .86, 250, 26, "금액 비교는<br>if문이면 됩니다", -3)])),
+ "work2": ("Agent를 일하게 만들기", 2, ("bellcurve.png", "fit", None, "프롬프트 vs 파인튜닝", "파인튜닝 고민하다<br>결국 <em>프롬프트</em> 고침",
+     [("bub", .14, .48, 170, 25, "프롬프트<br>고치자"), ("bub", .5, .6, 190, 26, "아니야<br>파인튜닝<br>해야 돼!!"), ("bub", .88, .38, 170, 25, "프롬프트<br>고치자")])),
+ "work3": ("Agent를 일하게 만들기", 3, ("rollsafe.jpg", "fit", None, "DB 도구 · 원문 인용", "남은 연차 12일?<br>LLM이 <em>지어낸</em> 숫자",
+     [("labA", .5, .12, 900, 40, "남은 연차를 모르면"), ("labA", .5, .88, 900, 40, "그럴듯하게 지어내면 되지")])),
+ "work4": ("Agent를 일하게 만들기", 4, ("anakin.png", "fit", None, "계산·배정은 코드", "상담원 한 명한테<br>문의 <em>30건</em> 몰빵",
+     [("labA", .25, .4, 270, 30, "배정은 Agent가<br>할게"), ("labA", .75, .4, 270, 30, "골고루<br>나누는 거지?"), ("labA", .75, .88, 270, 30, "…골고루<br>나누는 거지?")])),
+ "work5": ("Agent를 일하게 만들기", 5, ("fry.jpg", "fit", None, "RAG vs SQL", "주문 상태를<br><em>RAG로</em> 찾고 있었음",
+     [("labA", .5, .1, 900, 38, "주문 상태는 RAG로 찾아야 하나"), ("labA", .5, .9, 900, 38, "DB에서 꺼내야 하나")])),
+ "work6": ("Agent를 일하게 만들기", 6, ("everywhere.jpg", "fit", None, "청크 · Top-K · 리랭킹", "청크 1만 개 중<br>왜 <em>이 3개</em>임?",
+     [("labA", .5, .1, 900, 40, "청크, 청크 어디에나"), ("labA", .5, .9, 900, 40, "정답 청크는 빼고")])),
+ "work7": ("Agent를 일하게 만들기", 7, ("skeptical.jpg", "fit", None, "Query Rewrite", "사용자는 대충 묻고<br>RAG는 <em>엉뚱하게</em> 찾음",
+     [("labA", .5, .1, 560, 36, "그거 회사 노트북에<br>꽂아도 돼요?"), ("labA", .62, .9, 300, 50, "그거…?")])),
+ "work8": ("Agent를 일하게 만들기", 8, ("terminator.jpg", "fit", None, "권한 필터", "숨겨 둔 대외비,<br>RAG는 <em>다 찾음</em>",
+     [("lab", .2, .22, 220, 34, "RAG 검색"), ("lab", .62, .62, 260, 36, "대외비<br>조직 개편안")])),
+ "work9": ("Agent를 일하게 만들기", 9, ("grave.png", "fit", None, "재색인 · 버전", "규정 바꿨는데<br>답은 아직 <em>작년 금액</em>",
+     [("bub", .25, .37, 220, 30, "작년 규정<br>택시비<br>3만 원"), ("lab", .68, .88, 300, 34, "아직 여기서<br>찾는 RAG")])),
+ "work10": ("Agent를 일하게 만들기", 10, ("charlie.jpg", "fit", None, "RAG 평가", "RAG 답 틀림,<br>범인은 <em>어디에</em>",
+     [("tag", .16, .17, 0, 27, "검색?", -4), ("tag", .64, .12, 0, 27, "청크?", 3), ("tag", .86, .4, 0, 27, "프롬프트?", -3), ("tag", .4, .07, 0, 27, "원본 문서?", 2)])),
+ "work11": ("Agent를 일하게 만들기", 11, ("doge.png", "fit", None, "하네스", "같은 Claude인데<br>왜 <em>이렇게</em> 다름",
+     [("bub", .23, .14, 300, 30, "Claude Code 속<br>Claude"), ("bub", .8, .22, 280, 30, "API로 한 번<br>부른 Claude")])),
+ "work12": ("Agent를 일하게 만들기", 12, ("pool.jpg", "fit", None, "CLAUDE.md", "CLAUDE.md 2,400줄,<br>진짜 규칙은 <em>묻힘</em>",
+     [("lab", .45, .08, 300, 30, "폴더 구조 설명<br>800줄"), ("lab", .84, .22, 170, 32, "Claude"), ("lab", .2, .56, 220, 32, "pnpm만<br>쓸 것"), ("lab", .55, .68, 300, 32, "배포 전 테스트<br>필수")])),
+ "work13": ("Agent를 일하게 만들기", 13, ("bart.jpg", "fit", None, "Skill · Hook", "같은 말 다섯 번째면<br><em>hook</em>한테 맡김",
+     [("labA", .5, .08, 380, 32, "그 말 또 해!"), ("labA", .45, .6, 380, 30, "테스트 돌리고<br>커밋해…"), ("labA", .5, .93, 380, 32, "와아아")])),
+ "prod6": ("Agent를 운영에 올리면", 6, ("doge.png", "fit", None, "승인 고정 · TOCTOU", "승인은 39,000원<br>실행은 <em>42,000원</em>",
+     [("bub", .23, .82, 280, 30, "실제로 나간 환불<br>42,000원"), ("bub", .78, .85, 280, 30, "상담원이 본 환불<br>39,000원")])),
 }
-NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
+NOTRIM = {"drake.jpg", "doge.png"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
 css = f"""
 @font-face{{font-family:PB;src:url('{F}Pretendard-Black.otf')}}
