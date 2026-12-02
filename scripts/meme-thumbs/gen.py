@@ -61,7 +61,7 @@ def data(f, trim=True):
 
 # 편: (파일, 모드, (위치 x%,y%) 또는 확대, 윗줄 키워드, 큰 문구, 라벨들)
 # 라벨: (종류, x비율, y비율, 너비px, 글자px, 글[, 기울기°])  종류 lab=흰 글씨+검은 테두리, bub=검은 글씨, cov=흰 판 위 검은 글씨,
-#   tag=검은 칸 흰 글씨(밝은 바탕 위 이름표), sub=노란 자막(영어 자막을 덮는다) — 종이·판이 기울어 있으면 기울기를 맞춘다
+#   tag=검은 칸 흰 글씨(밝은 바탕 위 이름표), bal=원래 말풍선이 너무 작을 때 같은 모양(흰 타원+검은 테두리)으로 덮는 큰 말풍선, sub=노란 자막(영어 자막을 덮는다) — 종이·판이 기울어 있으면 기울기를 맞춘다
 P = {
  1: ("drake.jpg", "fit", None, "Tool Calling", "AI한테 <em>떡볶이</em><br>시켜 봤습니다",
      [("bub", .75, .25, 270, 34, "그냥 말만<br>하는 AI"), ("bub", .75, .75, 270, 34, "떡볶이까지<br>시키는 AI")]),
@@ -174,7 +174,7 @@ P_OTHER = {
  "sdk4": ("Agent SDK로 직접 만들어 보기", 4, ("spider3.jpg", "fit", None, "라우팅 · 핸드오프", "고객 문의,<br>Agent끼리 <em>떠넘기기</em>",
      [("lab", .22, .56, 200, 28, "주문<br>Agent"), ("lab", .57, .47, 200, 28, "환불<br>Agent"), ("lab", .8, .62, 200, 28, "배송<br>Agent")])),
  "sdk5": ("Agent SDK로 직접 만들어 보기", 5, ("boardroom.jpg", "fit", None, "Multi-Agent", "Agent 여섯이<br>보고서 <em>하나</em> 쓰는 회의",
-     [("bub", .62, .07, 330, 26, "개선안 누가 쓸래?"), ("bub", .16, .4, 100, 19, "계획<br>Agent"), ("bub", .38, .41, 100, 19, "조사<br>Agent"), ("bub", .8, .41, 160, 19, "한 명이<br>쓰면 되잖아")])),
+     [("bub", .6, .05, 330, 24, "개선안 누가 쓸래?"), ("bal", .165, .4, 0, 19, "계획은<br>제가"), ("bal", .407, .415, 0, 19, "조사는<br>제가"), ("bal", .75, .425, 0, 19, "Agent 하나로<br>충분한데요?")])),
  "sdk6": ("Agent SDK로 직접 만들어 보기", 6, ("captain.jpg", "fit", None, "Agent 테스트", "LLM 없이<br>Agent <em>시험</em>하는 법",
      [("labA", .5, .1, 900, 40, "가짜 SDK:"), ("labA", .5, .88, 900, 40, "이제 내가 LLM이야")])),
 }
@@ -197,6 +197,7 @@ css = f"""
 .bub{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;letter-spacing:-.02em}}
 .tag{{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));text-align:center;font-family:PX;color:#fff;background:#111;border-radius:8px;padding:5px 8px;line-height:1.2;width:auto!important;white-space:nowrap}}
 .sub{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#F7E51E;background:#1c1c1c;padding:6px 10px;line-height:1.3;white-space:nowrap}}
+.bal{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;letter-spacing:-.02em;background:#fff;border:2px solid #222;border-radius:50%;padding:9px 16px;white-space:nowrap;width:auto!important}}
 .cov{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;background:#fff;border-radius:40px;padding:14px 10px}}
 """
 out = []
