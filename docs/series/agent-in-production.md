@@ -50,7 +50,7 @@
 
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 기존 편 | 상태 |
 |---|---|---|---|---|
-| 9 | Agent를 붙이자 공격받을 수 있는 곳이 어디로 늘었을까요? | 위협 모델, 신뢰 경계, blast radius, OWASP Agentic Top 10 | basics 16 | 계획 |
+| 9 | Agent를 붙이자 공격받을 수 있는 곳이 어디로 늘었을까요? `agent-attack-surface-trust-boundary` | 후기에 숨긴 지시로 고객 주소가 답글에 공개된 장면, Invariant GitHub MCP 2025, LLM이 받은 글을 쓴 사람별로(영수증), lethal trifecta(겹치는 원), blast radius(범위는 세션에서), 바깥 글을 읽은 실행은 내보내는 도구 막기, 위협 모델링 네 질문·OWASP Agentic Top 10 표. Claude API 코드 | basics 16 | 발행 |
 | 10 | Agent는 누구의 권한으로 일해야 할까요? | Agent identity, 사용자 대신(OAuth 위임), 최소 권한, RBAC·ABAC, LLM 밖의 policy engine | basics 13 | 계획 |
 | 11 | Agent에게 터미널을 줘도 될까요? | sandbox, 컨테이너·microVM, 파일·네트워크 차단, 브라우저 | at-work 11 | 계획 |
 | 12 | 상품 후기 한 줄이 Agent 기억에 남으면 어떻게 될까요? | memory·RAG 오염, MCP tool poisoning·rug pull, 공급망 | basics 16·23 | 계획 |
