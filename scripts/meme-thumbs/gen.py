@@ -144,7 +144,7 @@ P_OTHER = {
  "work10": ("Agent를 일하게 만들기", 10, ("charlie.jpg", "fit", None, "RAG 평가", "RAG 답 틀림,<br>범인은 <em>어디에</em>",
      [("tag", .16, .17, 0, 27, "검색?", -4), ("tag", .64, .12, 0, 27, "청크?", 3), ("tag", .86, .4, 0, 27, "프롬프트?", -3), ("tag", .4, .07, 0, 27, "원본 문서?", 2)])),
  "work11": ("Agent를 일하게 만들기", 11, ("doge.png", "fit", None, "하네스", "같은 Claude인데<br>왜 <em>이렇게</em> 다름",
-     [("bub", .23, .14, 300, 30, "Claude Code 속<br>Claude"), ("bub", .8, .22, 280, 30, "API로 한 번<br>부른 Claude")])),
+     [("lab", .22, .48, 320, 36, "Claude Code 속<br>Claude"), ("lab", .8, .6, 300, 34, "API로 한 번<br>부른 Claude")])),
  "work12": ("Agent를 일하게 만들기", 12, ("pool.jpg", "fit", None, "CLAUDE.md", "CLAUDE.md 2,400줄,<br>진짜 규칙은 <em>묻힘</em>",
      [("lab", .45, .08, 300, 30, "폴더 구조 설명<br>800줄"), ("lab", .84, .22, 170, 32, "Claude"), ("lab", .2, .56, 220, 32, "pnpm만<br>쓸 것"), ("lab", .55, .68, 300, 32, "배포 전 테스트<br>필수")])),
  "work13": ("Agent를 일하게 만들기", 13, ("bart.jpg", "fit", None, "Skill · Hook", "같은 말 다섯 번째면<br><em>hook</em>한테 맡김",
@@ -152,7 +152,7 @@ P_OTHER = {
  "prod6": ("Agent를 운영에 올리면", 6, ("doge.png", "fit", None, "승인 고정 · TOCTOU", "승인은 39,000원<br>실행은 <em>42,000원</em>",
      [("bub", .23, .82, 280, 30, "실제로 나간 환불<br>42,000원"), ("bub", .78, .85, 280, 30, "상담원이 본 환불<br>39,000원")])),
 }
-NOTRIM = {"drake.jpg", "doge.png"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
+NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
 css = f"""
 @font-face{{font-family:PB;src:url('{F}Pretendard-Black.otf')}}
