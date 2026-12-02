@@ -13,7 +13,7 @@ const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: S.w || 1200, height: S.h || 1000 }, deviceScaleFactor: 2 });
 await p.goto(S.url, { waitUntil: S.load || "networkidle", timeout: 60000 });
 await p.waitForTimeout(S.wait || 2000);
-if (S.js) await p.evaluate(S.js);
+if (S.js) { await p.evaluate(S.js); await p.waitForTimeout(S.afterJs || 0); }
 const rects = await p.evaluate((marks) => {
   const res = [];
   const walker = () => document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
