@@ -56,18 +56,20 @@ def data(f, trim=True):
 
 
 # 편: (파일, 모드, (위치 x%,y%) 또는 확대, 윗줄 키워드, 큰 문구, 라벨들)
-# 라벨: (종류, x비율, y비율, 너비px, 글자px, 글)  종류 lab=흰 글씨+검은 테두리, bub=검은 글씨, cov=흰 판 위 검은 글씨
+# 라벨: (종류, x비율, y비율, 너비px, 글자px, 글[, 기울기°])  종류 lab=흰 글씨+검은 테두리, bub=검은 글씨, cov=흰 판 위 검은 글씨,
+#   tag=검은 칸 흰 글씨(밝은 바탕 위 이름표), sub=노란 자막(영어 자막을 덮는다) — 종이·판이 기울어 있으면 기울기를 맞춘다
 P = {
  1: ("drake.jpg", "fit", None, "Tool Calling", "AI한테 <em>떡볶이</em><br>시켜 봤습니다",
      [("bub", .75, .25, 270, 34, "그냥 말만<br>하는 AI"), ("bub", .75, .75, 270, 34, "떡볶이까지<br>시키는 AI")]),
  2: ("pikachu.jpg", "full", (50, 80), "messages · 토큰", "방금 말했는데<br>LLM은 <em>처음 듣는다</em>",
      [("labA", .5, .1, 1000, 52, "아까 말한 내 이름 기억해?")]),
  3: ("buttons.jpg", "split", None, "도구 설명 · JSON Schema", "도구 이름이 비슷하면<br>LLM도 <em>땀 흘린다</em>",
-     [("bub", .3, .2, 200, 26, "search_order"), ("bub", .66, .17, 200, 26, "search_orders")]),
+     [("tag", .33, .315, 210, 19, "search_order", -10), ("tag", .6, .115, 210, 19, "search_orders", -10)]),
  4: ("fine.jpg", "full", (50, 0), "멈춤과 비용", "안 멈추는 Agent,<br><em>청구서</em>는 계속 탄다",
      [("cov", .78, .17, 380, 38, "괜찮아…<br>아직 도는 중")]),
  5: ("samepic.jpg", "split", None, "Structured Output", "사람 눈엔 같은 답<br>프로그램은 <em>터진다</em>",
-     [("bub", .23, .2, 210, 22, '{"amount": 30000}'), ("bub", .72, .2, 210, 22, '```json<br>{"amount": 30000}<br>```')]),
+     [("bub", .27, .19, 170, 19, '{"amount":<br>30000}', 4.5), ("bub", .755, .245, 180, 17, '```json<br>{"amount":<br>30000}<br>```', 5.6),
+      ("sub", .51, .463, 420, 20, "프로그램이 이 둘의 차이를<br>찾아내래요."), ("sub", .53, .975, 260, 20, "같은 답인데요?")]),
  6: ("seagull.jpg", "split", None, "Context Window", "대화가 길어지면<br>무엇부터 <em>버릴까</em>",
      [("lab", .5, .07, 260, 26, "토큰 1천"), ("lab", .5, .32, 260, 26, "토큰 1만"), ("lab", .5, .57, 260, 26, "토큰 10만"), ("lab", .5, .82, 260, 30, "20만!!!")]),
  7: ("aliens.jpg", "full", (50, 20), "RAG", "LLM은 우리 회사<br>규정을 <em>모른다</em>",
@@ -126,6 +128,8 @@ css = f"""
 .shade.side{{top:0;bottom:0;right:0;width:auto;height:auto;background:linear-gradient(to right,rgba(0,0,0,.35),rgba(0,0,0,.72))}}
 .lab{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PB;color:#fff;-webkit-text-stroke:7px #000;paint-order:stroke fill;line-height:1.12;letter-spacing:-.02em}}
 .bub{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;letter-spacing:-.02em}}
+.tag{{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));text-align:center;font-family:PX;color:#fff;background:#111;border-radius:8px;padding:5px 8px;line-height:1.2;width:auto!important;white-space:nowrap}}
+.sub{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#F7E51E;background:#1c1c1c;padding:6px 10px;line-height:1.3;white-space:nowrap}}
 .cov{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;background:#fff;border-radius:40px;padding:14px 10px}}
 """
 out = []
@@ -159,13 +163,17 @@ for n, (f, mode, pos, kw, head, labs) in ENTRIES:
     bg = (f'<div class="blur" style="background-image:url({url})"></div>'
           f'<div class="meme" style="left:{ox:.0f}px;top:{oy:.0f}px;width:{mw:.0f}px;height:{mh:.0f}px;background-image:url({url})"></div>')
     lab_html = ""
-    for kind, fx, fy, w, fs, t in labs:
+    for lab in labs:
+        kind, fx, fy, w, fs, t = lab[:6]
+        rot = lab[6] if len(lab) > 6 else 0
         if kind.endswith("A"):   # 밈 칸 안 비율 좌표(위쪽 자막 등)
             kind = kind[:-1]; x = ox + fx * mw; y = oy + fy * mh
         else:                    # 밈 원본 비율 좌표 → 흰 띠를 자른 만큼 옮긴다
             x = ox + (fx * ow - l0) * s; y = oy + (fy * oh - t0) * s
         fs2 = round(fs * s * (ow / iw if not split else 1) * 1.6) if False else fs
-        lab_html += f'<div class="{kind}" style="left:{x:.0f}px;top:{y:.0f}px;width:{w}px;font-size:{fs2}px">{t}</div>'
+        rs = f";--r:{rot}deg" if rot else ""
+        tr = f";transform:translate(-50%,-50%) rotate({rot}deg)" if rot and kind != "tag" else ""
+        lab_html += f'<div class="{kind}" style="left:{x:.0f}px;top:{y:.0f}px;width:{w}px;font-size:{fs2}px{rs}{tr}">{t}</div>'
     out.append(f'<div id="t{n}"><div class="th">{bg}{lab_html}{shade}{txt}</div></div>')
 open(os.path.join(CACHE, "all.html"), "w", encoding="utf-8").write(f'<!doctype html><html><head><meta charset="utf-8"><style>{css}</style></head><body>' + "".join(out) + "</body></html>")
 print("ok", len(out))
