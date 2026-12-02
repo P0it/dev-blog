@@ -1,7 +1,7 @@
 # AI Agent 시리즈 계획
 
 > **2026-12-02 비공개(draft)로 돌렸다.** 같은 주제를 /basics 형식으로 다시 쓴 「AI Agent, 기초부터 하나씩」(`agent-basics`)과
-> 「Agent SDK로 직접 만들어 보기」(`agent-sdk-handson`)가 26편을 모두 이어받았다. 옛 주소는 `next.config.ts` 의 `RETIRED_POSTS` 가
+> 「Agent, 직접 만들어 보기」(`agent-sdk-handson`)가 26편을 모두 이어받았다. 옛 주소는 `next.config.ts` 의 `RETIRED_POSTS` 가
 > 이어받은 글로 308 리다이렉트한다. 원고(`auto-drafts/posts/`)는 남겨 두었고, 다시 공개하지 않는다.
 
 `/study docs/series/ai-agent.md N편` 으로 한 편씩 만든다. 이 문서가 시리즈의 원본이다. 편을 만들 때마다

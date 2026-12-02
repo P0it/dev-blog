@@ -6,7 +6,7 @@ const supabaseHost = new URL(
 ).hostname;
 
 // 「AI Agent 개발 입문」(ai-agent 26편)을 2026-12-02 비공개로 돌렸다 — 같은 주제를 /basics 형식으로 다시 쓴
-// 「AI Agent, 기초부터 하나씩」(agent-basics)·「Agent SDK로 직접 만들어 보기」로 옮긴다. 옛 주소 → 그 주제를 이어받은 새 글.
+// 「AI Agent, 기초부터 하나씩」(agent-basics)·「Agent, 직접 만들어 보기」로 옮긴다. 옛 주소 → 그 주제를 이어받은 새 글.
 const RETIRED_POSTS: [string, string][] = [
   ["ai-agent-vs-chatbot", "llm-tool-agent-first-step"],
   ["llm-tool-calling-json-schema", "llm-tool-agent-first-step"],
