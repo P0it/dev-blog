@@ -11,7 +11,7 @@ const [specFile, out] = process.argv.slice(2);
 const S = JSON.parse(readFileSync(specFile, "utf8"));
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: S.w || 1200, height: S.h || 1000 }, deviceScaleFactor: 2 });
-await p.goto(S.url, { waitUntil: "networkidle" });
+await p.goto(S.url, { waitUntil: S.load || "networkidle", timeout: 60000 });
 await p.waitForTimeout(S.wait || 2000);
 if (S.js) await p.evaluate(S.js);
 const rects = await p.evaluate((marks) => {
