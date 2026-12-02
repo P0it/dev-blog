@@ -21,7 +21,8 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "shaq.jpg": "1nck6k.jpg", "bernie.jpg": "3oevdk.jpg", "gru.jpg": "26jxvz.jpg", "nut.jpg": "1yxkcp.jpg",
            "changemind.jpg": "24y43o.jpg", "bellcurve.png": "8tw3vb.png", "rollsafe.jpg": "1h7in3.jpg", "anakin.png": "5c7lwq.png",
            "fry.jpg": "1bgw.jpg", "everywhere.jpg": "1ihzfe.jpg", "skeptical.jpg": "265k.jpg", "terminator.jpg": "3po4m7.jpg",
-           "grave.png": "3nx72a.png", "charlie.jpg": "1itoun.jpg", "doge.png": "43a45p.png", "pool.jpg": "46hhvr.jpg", "bart.jpg": "176h0h.jpg"}
+           "grave.png": "3nx72a.png", "charlie.jpg": "1itoun.jpg", "doge.png": "43a45p.png", "pool.jpg": "46hhvr.jpg", "bart.jpg": "176h0h.jpg",
+           "disaster.jpg": "23ls.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -153,6 +154,8 @@ P_OTHER = {
      [("bub", .23, .82, 280, 30, "실제로 나간 환불<br>42,000원"), ("bub", .78, .85, 280, 30, "상담원이 본 환불<br>39,000원")])),
  "prod7": ("Agent를 운영에 올리면", 7, ("skeleton.jpg", "fit", None, "비동기 승인 · 넘김", "승인자는 휴가 중,<br>고객은 <em>환불 대기 중</em>",
      [("lab", .5, .9, 300, 30, "금요일에 환불<br>요청한 고객")])),
+ "prod8": ("Agent를 운영에 올리면", 8, ("disaster.jpg", "fit", None, "kill switch · saga", "쿠폰 1만 장이 나가는데<br><em>끄는 버튼</em>이 없다",
+     [("lab", .3, .14, 300, 34, "쿠폰 10,000장"), ("lab", .78, .93, 200, 34, "Agent")])),
 }
 NOTRIM = {"drake.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
