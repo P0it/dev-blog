@@ -27,7 +27,7 @@ IMGFLIP = {"drake.jpg": "30b1gx.jpg", "fine.jpg": "wxica.jpg", "pigeon.jpg": "1o
            "twopaths.png": "54d9lj.png", "pawn.jpg": "19vcz0.jpg", "squidward.jpg": "145qvv.jpg", "gus.png": "5o32tt.png",
            "scroll.jpg": "21tqf4.jpg", "imagination.jpg": "3i7p.jpg", "hannibal.jpg": "28s2gu.jpg", "chappelle.jpg": "21uy0f.jpg",
            "boromir.jpg": "1bij.jpg", "cinema.png": "8d317n.png", "domino.jpg": "2oo7h0.jpg", "dontknow.png": "4pn1an.png",
-           "kermit.jpg": "1e7ql7.jpg", "train.png": "434i5j.png", "whisper.jpg": "1op9wy.jpg", "rock.jpg": "grr.jpg", "pablo.jpg": "1c1uej.jpg"}
+           "kermit.jpg": "1e7ql7.jpg", "train.png": "434i5j.png", "whisper.jpg": "1op9wy.jpg", "rock.jpg": "grr.jpg", "pablo.jpg": "1c1uej.jpg", "brian.jpg": "1bip.jpg"}
 from PIL import Image
 sys.stdout.reconfigure(encoding="utf-8")
 F = "file:///C:/GitHub/dev-blog/public/fonts/"
@@ -193,6 +193,8 @@ P_OTHER = {
      [("bub", .76, .125, 220, 26, "새 버전<br>어떻게 내보낼래?"), ("bub", .77, .45, 220, 26, "오늘 오후<br>전 고객 한 번에")])),
  "prod24": ("Agent를 운영에 올리면", 24, ("pablo.jpg", "fit", None, "audit trail · hash 사슬", "6개월 전 환불 근거,<br><em>아무 데도</em> 없음",
      [("lab", .5, .07, 520, 34, "trace는 30일 지나 지웠고"), ("lab", .25, .57, 330, 30, "로그는 누가<br>고쳤는지 모르고"), ("lab", .75, .57, 330, 30, "남은 건<br>고객 스크린숏")])),
+ "prod25": ("Agent를 운영에 올리면", 25, ("brian.jpg", "fit", None, "기억의 수명 · 삭제 요청", "삭제 완료라더니<br>색인에 <em>그대로</em>",
+     [("lab", .5, .07, 460, 34, "탈퇴하며<br>정보 삭제 요청함"), ("lab", .5, .9, 460, 34, "다음 달 남의 상담 답에<br>내 주소가 나옴")])),
  # 「Agent, 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
  "sdk1": ("Agent, 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
      [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),
