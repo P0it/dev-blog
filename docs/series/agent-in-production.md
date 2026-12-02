@@ -43,7 +43,7 @@
 |---|---|---|---|---|
 | 5 | 어떤 일은 그냥 하고 어떤 일은 물어봐야 할까요? (`agent-risk-tiers-approval-fatigue`) | 승인 피로(Uber 2022 MFA), 되돌릴 수 있나 × 얼마나 크게 닿나 지도, 인자로 매기는 등급, HITL·HOTL(되돌리기 버튼이 있을 때만), 평소와 다른 점을 앞에 둔 승인 화면, 승인 기록으로 기준선 옮기기, OpenAI 가이드 도구 위험 등급. Claude Agent SDK can_use_tool | basics 11 | 발행 |
 | 6 | 사람이 승인한 그 내용 그대로 실행될까요? (`agent-approval-binding-toctou`) | 주문에 붙인 승인이 다른 금액을 통과시킴, Bybit 2025(가려진 서명 화면), 도구 이름+인자 지문, always_approve 금지, 멈춘 상태는 서버에만, TOCTOU(실행 직전 잠그고 다시 확인)·승인 기한, 금액별 승인자·두 사람 승인·로그인 세션으로 승인자 확인·한 번만 소비 | basics 11 | 발행 |
-| 7 | 승인자가 휴가 중이면 Agent는 어떻게 기다릴까요? | 비동기 승인, 알림·다시 알리기, 윗사람에게 넘기기, 상태 저장 (6편에 합칠 수 있음) | basics 11 | 계획 |
+| 7 | 승인자가 휴가 중이면 Agent는 어떻게 기다릴까요? `agent-async-approval-escalation` | Target 2013(울린 경고를 받아 처리할 사람이 없음), 기다림은 DB에(대화 + 기다리는 tool_use ID), tool_result를 맨 앞·고객의 새 말은 뒤에, 캐시 만료, 다시 알림 한 번·넘김·기한 거절, 기다리는 동안 바뀐 고객 요청. Claude API 코드 | basics 11 | 발행 |
 | 8 | 잘못 나간 쿠폰 1만 장은 어떻게 되돌릴까요? | kill switch, 취소 전파, saga·보상 작업, 되돌릴 수 없는 일 | — | 계획 |
 
 ### Part 3. 믿을 수 있나
