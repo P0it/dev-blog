@@ -162,8 +162,21 @@ P_OTHER = {
      [("bub", .72, .25, 300, 34, "관리자 키 하나로<br>모든 고객 처리"), ("bub", .72, .75, 300, 34, "그 고객 대신<br>5분짜리 토큰")])),
  "prod11": ("Agent를 운영에 올리면", 11, ("bikefall.jpg", "fit", None, "sandbox · 코드 실행", "Agent 코드를<br><em>쇼핑몰 서버에서</em> 그냥 돌림",
      [("tag", .62, .09, 0, 24, "run_python 도구", 0), ("tag", .3, .45, 0, 24, "서버에서 바로 실행", 0), ("tag", .62, .73, 0, 24, ".env 출력됨", 0)])),
+ # 「Agent SDK로 직접 만들어 보기」(agent-sdk-handson) — 2026-12-02
+ "sdk1": ("Agent SDK로 직접 만들어 보기", 1, ("bus.jpg", "fit", None, "Agent Loop", "챗봇은 되묻고 끝<br>Agent는 <em>끝까지</em>",
+     [("lab", .2, .42, 300, 32, "되묻고 끝나는<br>챗봇"), ("lab", .7, .38, 300, 32, "장부 열어 보는<br>Agent")])),
+ "sdk2": ("Agent SDK로 직접 만들어 보기", 2, ("pooh.png", "fit", None, "LangChain · LangGraph", "내가 짠 반복문,<br>LangChain이 <em>대신</em> 해 줌",
+     [("bub", .72, .25, 300, 30, "while 반복문<br>직접 짜기"), ("bub", .72, .75, 300, 32, "create_agent")])),
+ "sdk3": ("Agent SDK로 직접 만들어 보기", 3, ("clown.jpg", "fit", None, "도구 · 검증 · 승인", "LLM이 계산한 매출,<br>사장님께 <em>그대로</em> 보고",
+     [("bub", .35, .12, 300, 32, "계산도<br>LLM한테 맡김"), ("bub", .35, .37, 300, 32, "숫자 대조는<br>건너뜀"), ("bub", .35, .62, 300, 32, "보고서<br>바로 발송"), ("bub", .35, .87, 300, 32, "틀린 매출로<br>사장님께 보고")])),
+ "sdk4": ("Agent SDK로 직접 만들어 보기", 4, ("spider3.jpg", "fit", None, "라우팅 · 핸드오프", "고객 문의,<br>Agent끼리 <em>떠넘기기</em>",
+     [("lab", .22, .56, 200, 28, "주문<br>Agent"), ("lab", .57, .47, 200, 28, "환불<br>Agent"), ("lab", .8, .62, 200, 28, "배송<br>Agent")])),
+ "sdk5": ("Agent SDK로 직접 만들어 보기", 5, ("boardroom.jpg", "fit", None, "Multi-Agent", "Agent 여섯이<br>보고서 <em>하나</em> 쓰는 회의",
+     [("bub", .62, .07, 330, 26, "개선안 누가 쓸래?"), ("bub", .16, .4, 100, 19, "계획<br>Agent"), ("bub", .38, .41, 100, 19, "조사<br>Agent"), ("bub", .8, .41, 160, 19, "한 명이<br>쓰면 되잖아")])),
+ "sdk6": ("Agent SDK로 직접 만들어 보기", 6, ("captain.jpg", "fit", None, "Agent 테스트", "LLM 없이<br>Agent <em>시험</em>하는 법",
+     [("labA", .5, .1, 900, 40, "가짜 SDK:"), ("labA", .5, .88, 900, 40, "이제 내가 LLM이야")])),
 }
-NOTRIM = {"drake.jpg", "pooh.png"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
+NOTRIM = {"drake.jpg", "pooh.png", "clown.jpg"}   # 오른쪽 흰 칸이 대사 자리라 자르지 않는다
 BOX = (40, 26, 1120, 372)   # 밈을 자르지 않고 넣는 칸 x, y, 폭, 높이 — 제목은 그 아래
 css = f"""
 @font-face{{font-family:PB;src:url('{F}Pretendard-Black.otf')}}
