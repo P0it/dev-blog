@@ -68,7 +68,7 @@
 
 | # | 이 편의 질문 | 개발자 핵심 | 이어 볼 기존 편 | 상태 |
 |---|---|---|---|---|
-| 17 | 같은 문제를 다섯 번 풀리면 몇 번 맞힐까요? | trial, pass@k 와 pass^k, 결과 채점과 궤적 채점 | basics 15 | 계획 |
+| 17 | 같은 문제를 다섯 번 풀리면 몇 번 맞힐까요? `agent-eval-trials-pass-k-outcome` | 한 번씩 풀려 85%로 배포했다가 맞힌 교환 문제가 틀린 장면, 다섯 문제×다섯 trial 격자, τ-bench retail(gpt-4o 첫 시도 61.2%·pass^8 25% 미만, 교환 도구 한 번 규칙 위반, 가짜 고객 temperature 1.0), pass@k·pass^k 곡선(75% → 42%)과 조합식 표, 말 대신 DB outcome 채점, 도구 순서 대신 규칙만(Opus 4.5 τ2-bench 빈틈 사례), 20~50문제·trial 격리·transcript 읽기. Claude API 코드 | basics 15 | 발행 |
 | 18 | 채점하는 LLM은 누가 채점할까요? | judge 편향, 사람 점수에 맞추기, 표본 수와 신뢰도 | basics 15, at-work 10 | 계획 |
 | 19 | 프롬프트 한 줄 고친 게 어디를 망가뜨렸을까요? | mock tool, 가짜 사용자 시뮬레이션, 회귀 세트, CI 게이트, 운영 중 평가 | — | 계획 |
 
