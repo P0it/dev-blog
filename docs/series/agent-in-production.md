@@ -35,7 +35,7 @@
 | 1 | 밤새 주문 검색을 412번 한 Agent는 왜 멈추지 않았을까요? (`agent-runaway-loop-budget`) | 반복이 멈추는 조건, 반복 횟수 한도의 한계, 진전 없음 감지, 토큰·비용·시간 예산, 바닥났을 때 사람에게 넘기기, 하위 Agent와 나눠 쓰는 예산, Claude task budget | basics 4 | 발행 |
 | 2 | 결제 API가 30초째 답이 없으면 Agent는 무엇을 해야 할까요? (`agent-timeout-retry-circuit-breaker`) | timeout·마감 시간, Retry-After·같은 429의 다른 뜻, 곱해지는 재시도(LLM 겹), thundering herd·jitter(Cloudflare 2025-09-12), circuit breaker, 모델 fallback | basics 21 | 발행 |
 | 3 | 환불 도중 서버가 죽으면 고객은 두 번 환불받을까요? (`agent-crash-resume-idempotency`) | 단계마다 결과를 적는 실행 기록(LLM 답까지), replay, "적어도 한 번" + 받는 쪽 멱등성, 키 고르기(실행 ID + tool_use ID), Stripe·토스 키 규칙, 키 없는 API는 우리 쪽 표, LangGraph durability·Temporal, Twilio 2013 | basics 10·21 | 발행 |
-| 4 | 두 Agent가 같은 재고를 동시에 고치면 어떻게 될까요? | race condition, 잠금, job queue·worker, heartbeat·lease | — | 계획 |
+| 4 | 두 Agent가 같은 재고를 동시에 고치면 어떻게 될까요? (`agent-concurrency-lock-queue-lease`) | lost update(LLM 때문에 읽기~쓰기가 몇 초), 바꿀 양+조건 한 문장·버전 확인·FOR UPDATE(LLM 호출 동안 잠그지 않기), 작업 표·SKIP LOCKED, lease·heartbeat, fencing token(Kleppmann 33·34), Starbucks 2015 | — | 발행 |
 
 ### Part 2. 사람이 끼어들 때
 
