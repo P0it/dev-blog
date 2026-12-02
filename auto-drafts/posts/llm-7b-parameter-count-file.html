@@ -1,14 +1,14 @@
 ---
-title: LLM 이름 뒤의 7B는 무엇을 70억 개 센 걸까요?
+title: 7B 모델 파일 15GB, 열어 보면 무엇이 들어 있을까요?
 slug: llm-7b-parameter-count-file
-excerpt: Qwen2.5-7B의 설정 파일로 직접 세어 보면 7,615,616,512개가 나옵니다. 7B가 센 숫자인 파라미터가 무엇인지, 학습과 추론이 그 숫자를 어떻게 다루는지, 모델 파일 15GB가 어디서 나오는지 실제 파일의 바이트로 확인합니다.
+excerpt: Qwen2.5-7B의 config.json으로 직접 세면 7,615,616,512개가 나옵니다. 층마다 표 일곱 장, safetensors 파일의 목차와 BF16 숫자, 파일 크기 = 개수 × 바이트, FP8·MoE 모델 이름 읽는 법까지 실제 파일의 바이트로 확인합니다.
 tags: [LLM, 파라미터, Hugging Face, safetensors, LLM 인프라]
 category: ai
 series: llm-infra-inside
-series_order: 1
+series_order: 2
 ---
 <!-- page -->
-<!-- LLM 인프라 들여다보기 1편 — 계획 docs/series/llm-infra-inside.md, 절차 /basics -->
+<!-- LLM 인프라 들여다보기 2편 — 계획 docs/series/llm-infra-inside.md, 절차 /basics -->
 <style>
 /* AI Agent, 기초부터 하나씩(agent-basics) 공통 스타일 — npm run basics -- restyle 이 각 원고의 첫 <style> 에 구워 넣는다.
    고치면 restyle 로 시리즈 전체를 다시 굽는다. 규약: docs/series/agent-basics.md "형식" · .claude/commands/basics.md */
@@ -390,209 +390,18 @@ series_order: 1
 }
 </style>
 <svg class="pg-icons" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false"><defs>
-<symbol id="i-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8" /> <rect width="16" height="12" x="4" y="8" rx="2" /> <path d="M2 14h2" /> <path d="M20 14h2" /> <path d="M15 13v2" /> <path d="M9 13v2" /></g></symbol>
-<symbol id="i-file-text" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /> <path d="M14 2v5a1 1 0 0 0 1 1h5" /> <path d="M10 9H8" /> <path d="M16 13H8" /> <path d="M16 17H8" /></g></symbol>
-<symbol id="i-message-circle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /></g></symbol>
-<symbol id="i-message-square" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z" /></g></symbol>
-<symbol id="i-scale" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18" /> <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" /> <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M7 21h10" /></g></symbol>
-<symbol id="i-sliders-horizontal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 5H3" /> <path d="M12 19H3" /> <path d="M14 3v4" /> <path d="M16 17v4" /> <path d="M21 12h-9" /> <path d="M21 19h-5" /> <path d="M21 5h-7" /> <path d="M8 10v4" /> <path d="M8 12H3" /></g></symbol>
+
 </defs></svg>
 
 <div class="rw">
-  <h1>LLM 이름 뒤의 7B는 무엇을 70억 개 센 걸까요?</h1>
-  <ul class="rw-kw"><li>파라미터</li><li>가중치</li><li>학습과 추론</li><li>config.json</li><li>safetensors</li><li>BF16</li></ul>
-  <p class="rw-lead">회사에서 LLM을 직접 서버에 올려 보기로 했습니다. 모델을 올려 두고 나눠 쓰는 사이트인 Hugging Face에서 고르다 보니 Qwen2.5-7B, Qwen2.5-14B, Qwen2.5-72B처럼 이름 끝에 숫자와 B가 붙어 있습니다. 7B 모델 파일을 받아 보니 네 개로 나뉘어 모두 15.2GB입니다. 7B는 파일 크기일까요? 아니라면 무엇을 70억 개나 센 걸까요?</p>
-
-  <section>
-    <h2>7B의 B는 무엇인가요?</h2>
-    <p class="rw-ans">10억(Billion)을 뜻합니다. 모델 안에 든 숫자의 개수입니다.</p>
-    <figure data-figure>
-      <div class="ph" style="--n: 1">
-        <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-12-02/32e2a7ab.webp" style="max-width: 500px" alt="Hugging Face 모델 목록의 여섯 모델. 크기 칸의 8B·7B·9B·8B·21B·4B에 각각 파라미터 약 80억·70억·90억·80억·210억·40억 개라고 적은 표시" loading="lazy"><span>Hugging Face 모델 목록</span></div>
-      </div>
-      <figcaption>Hugging Face 모델 목록에서 회사별 모델 여섯 개를 하나씩 검색해 한 목록으로 모았습니다. 동그라미 친 크기 칸이 파라미터 개수입니다. 빨간 표시는 제가 넣었습니다.</figcaption>
-    </figure>
-    <p>이 숫자를 <strong>파라미터</strong>(parameter)라고 합니다. 모델이 답을 계산할 때 쓰는 숫자인데 사람이 적어 넣은 것이 아니라 학습으로 정해진 값입니다. 8B라면 이런 숫자가 약 80억 개 들어 있다는 뜻입니다. 크기 칸은 Hugging Face가 파일을 열어 센 개수를 10억 단위로 반올림해 보여 줍니다. 이름에 붙은 숫자는 만든 쪽이 정한 어림값이라 Qwen2.5-7B처럼 크기 칸과 조금 다르기도 합니다. 이 글은 Qwen2.5-7B 하나를 끝까지 따라갑니다. 크기 칸의 8B는 정확히 7,615,616,512개입니다.</p>
-    <p>파일 크기와 헷갈리기 쉬운 이유는 둘이 딱 비례하기 때문입니다. <mark>파일 크기는 파라미터 개수에 숫자 하나를 적는 바이트 수를 곱한 값</mark>이라서 개수를 알면 파일 크기가 나오고 반대도 됩니다.</p>
-  </section>
-
-  <section>
-    <h2>파라미터는 어떤 숫자인가요?</h2>
-    <p class="rw-ans">계산식 속 빈칸에 들어가는 숫자입니다.</p>
-    <figure data-figure data-thumb>
-      <p>점수 = <strong>가중치</strong> × 공부 시간 + <strong>바이어스</strong></p>
-      <svg class="gr" viewBox="0 0 560 320" role="img" aria-label="공부 시간과 시험 점수 점 여덟 개에 맞춘 직선. 0시간에서 선이 40점을 지나고 1시간에 6점씩 오른다">
-<path class="gr-div" d="M70.0 222 L520.0 222"/>
-<text class="gr-t s" x="56" y="226" style="text-anchor: end">20</text>
-<path class="gr-div" d="M70.0 174 L520.0 174"/>
-<text class="gr-t s" x="56" y="178" style="text-anchor: end">40</text>
-<path class="gr-div" d="M70.0 126 L520.0 126"/>
-<text class="gr-t s" x="56" y="130" style="text-anchor: end">60</text>
-<path class="gr-div" d="M70.0 78 L520.0 78"/>
-<text class="gr-t s" x="56" y="82" style="text-anchor: end">80</text>
-<path class="gr-div" d="M70.0 30 L520.0 30"/>
-<text class="gr-t s" x="56" y="34" style="text-anchor: end">100</text>
-<path class="ax" d="M70.0 20 L70.0 270.0 L530.0 270.0"/>
-<text class="gr-t s" x="70" y="292">0</text>
-<text class="gr-t s" x="182" y="292">2</text>
-<text class="gr-t s" x="295" y="292">4</text>
-<text class="gr-t s" x="408" y="292">6</text>
-<text class="gr-t s" x="520" y="292">8</text>
-<text class="gr-t s" x="56" y="274" style="text-anchor: end">0</text>
-<text class="gr-t s" x="295" y="314">공부 시간(시간)</text>
-<text class="gr-t s l" x="78" y="16">점수</text>
-<path class="ln" d="M70.0 175.0 L520.0 59.6"/>
-<path class="cut" d="M182.5 146.2 L351.2 146.2 L351.2 102.9"/>
-<text class="gr-t s" x="267" y="166">3시간</text>
-<text class="gr-t pen l" x="359" y="130">+18점</text>
-<circle class="pole" cx="126.2" cy="162.0" r="5"/>
-<circle class="pole" cx="182.5" cy="142.8" r="5"/>
-<circle class="pole" cx="238.8" cy="133.2" r="5"/>
-<circle class="pole" cx="295.0" cy="121.2" r="5"/>
-<circle class="pole" cx="351.2" cy="97.2" r="5"/>
-<circle class="pole" cx="407.5" cy="92.4" r="5"/>
-<circle class="pole" cx="463.8" cy="70.8" r="5"/>
-<circle class="pole" cx="520.0" cy="61.2" r="5"/>
-<circle class="pen-ring" cx="70.0" cy="175.0" r="9"/>
-<text class="gr-t pen l" x="86.0" y="205">바이어스 40</text>
-<text class="gr-t s l" x="86.0" y="225">0시간일 때 점수</text>
-<text class="gr-t pen l" x="385" y="186">가중치 6</text>
-<text class="gr-t s l" x="385" y="208">1시간에 6점씩</text>
-</svg>
-      <figcaption>학생 여덟 명의 공부 시간과 시험 점수입니다. 지어낸 예시입니다. 선은 점 여덟 개에 가장 잘 맞는 직선(점수 = 6.0 × 시간 + 39.6)이고 그림에는 반올림한 값을 적었습니다.</figcaption>
-    </figure>
-    <p><strong>모델</strong>은 입력을 받아 출력을 내는 계산 규칙입니다. 위 그림의 모델은 "점수 = 가중치 × 공부 시간 + 바이어스" 한 줄입니다. 입력에 곱하는 숫자를 <strong>가중치</strong>(weight), 마지막에 더하는 숫자를 <strong>바이어스</strong>(bias)라고 합니다. 가중치는 선의 기울기라서 1시간 더 공부할 때 오르는 점수 6점입니다. 바이어스는 선이 세로축과 만나는 높이라서 0시간일 때의 점수 40점입니다. 이 모델의 파라미터는 이 둘입니다.</p>
-    <p>곱하고 더한다는 모양은 개발자가 코드로 정합니다. 빈칸에 넣을 6과 40은 데이터를 보고 정합니다. LLM도 같습니다. 식의 모양은 훨씬 크고 복잡하지만 76억 개의 빈칸이 있고 그 값을 학습으로 정했습니다.</p>
-    <figure data-figure>
-      <div class="ph" style="--n: 1">
-        <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-12-02/74036956.webp" style="max-width: 440px" alt="손잡이와 슬라이더가 줄지어 달린 오디오 믹서" loading="lazy"><span>오디오 믹서</span></div>
-      </div>
-      <figcaption>손잡이 하나하나를 돌려 소리를 맞추는 오디오 믹서입니다.</figcaption>
-    </figure>
-    <p>파라미터를 흔히 믹서의 손잡이에 빗댑니다. 손잡이를 돌리면 소리가 바뀌듯 파라미터 값을 바꾸면 모델의 답이 바뀝니다. 다른 점도 있습니다. 믹서 손잡이에는 "볼륨", "저음"처럼 이름이 적혀 있지만 <mark>LLM의 파라미터 하나에는 맡은 뜻이 적혀 있지 않습니다.</mark> 숫자 하나를 떼어 봐서는 무슨 일을 하는지 알기 어렵습니다.</p>
-  </section>
-
-  <section>
-    <h2>학습은 그 숫자를 어떻게 정하나요?</h2>
-    <p class="rw-ans">빗나간 만큼을 재고 그게 줄어드는 쪽으로 숫자를 조금씩 고칩니다.</p>
-    <figure data-figure>
-      <svg class="gr" viewBox="0 0 560 250" role="img" aria-label="같은 점에 선을 맞추는 학습. 처음 평균 46.6점, 3번 고친 뒤 8.2점, 1000번 고친 뒤 1.3점 빗나간다">
-<path class="gr-div" d="M183 4 L183 246"/><path class="gr-div" d="M378 4 L378 246"/>
-<text class="gr-t b" x="85" y="22">처음</text>
-<path class="ax" d="M14.0 36 L14.0 190.0 L166.0 190.0"/>
-<path class="cut" d="M32.2 122.5 L32.2 160.0"/>
-<path class="cut" d="M50.5 110.5 L50.5 160.0"/>
-<path class="cut" d="M68.8 104.5 L68.8 160.0"/>
-<path class="cut" d="M87.0 97.0 L87.0 160.0"/>
-<path class="cut" d="M105.2 82.0 L105.2 160.0"/>
-<path class="cut" d="M123.5 79.0 L123.5 160.0"/>
-<path class="cut" d="M141.8 65.5 L141.8 160.0"/>
-<path class="cut" d="M160.0 59.5 L160.0 160.0"/>
-<path class="ln" d="M14.0 160.0 L160.0 160.0"/>
-<circle class="pole" cx="32.2" cy="122.5" r="4.5"/>
-<circle class="pole" cx="50.5" cy="110.5" r="4.5"/>
-<circle class="pole" cx="68.8" cy="104.5" r="4.5"/>
-<circle class="pole" cx="87.0" cy="97.0" r="4.5"/>
-<circle class="pole" cx="105.2" cy="82.0" r="4.5"/>
-<circle class="pole" cx="123.5" cy="79.0" r="4.5"/>
-<circle class="pole" cx="141.8" cy="65.5" r="4.5"/>
-<circle class="pole" cx="160.0" cy="59.5" r="4.5"/>
-<text class="gr-t pen" x="85" y="240">평균 46.6점 빗나감</text>
-<text class="gr-t b" x="280" y="22">3번 고친 뒤</text>
-<path class="ax" d="M209.0 36 L209.0 190.0 L361.0 190.0"/>
-<path class="cut" d="M227.2 122.5 L227.2 145.2"/>
-<path class="cut" d="M245.5 110.5 L245.5 132.9"/>
-<path class="cut" d="M263.8 104.5 L263.8 120.6"/>
-<path class="cut" d="M282.0 97.0 L282.0 108.2"/>
-<path class="cut" d="M300.2 82.0 L300.2 96.0"/>
-<path class="cut" d="M318.5 79.0 L318.5 83.7"/>
-<path class="cut" d="M336.8 65.5 L336.8 71.4"/>
-<path class="cut" d="M355.0 59.5 L355.0 59.1"/>
-<path class="ln" d="M209.0 157.4 L355.0 59.1"/>
-<circle class="pole" cx="227.2" cy="122.5" r="4.5"/>
-<circle class="pole" cx="245.5" cy="110.5" r="4.5"/>
-<circle class="pole" cx="263.8" cy="104.5" r="4.5"/>
-<circle class="pole" cx="282.0" cy="97.0" r="4.5"/>
-<circle class="pole" cx="300.2" cy="82.0" r="4.5"/>
-<circle class="pole" cx="318.5" cy="79.0" r="4.5"/>
-<circle class="pole" cx="336.8" cy="65.5" r="4.5"/>
-<circle class="pole" cx="355.0" cy="59.5" r="4.5"/>
-<text class="gr-t pen" x="280" y="240">평균 8.2점 빗나감</text>
-<text class="gr-t b" x="475" y="22">1000번 고친 뒤</text>
-<path class="ax" d="M404.0 36 L404.0 190.0 L556.0 190.0"/>
-<path class="cut" d="M422.2 122.5 L422.2 122.0"/>
-<path class="cut" d="M440.5 110.5 L440.5 112.9"/>
-<path class="cut" d="M458.8 104.5 L458.8 103.8"/>
-<path class="cut" d="M477.0 97.0 L477.0 94.6"/>
-<path class="cut" d="M495.2 82.0 L495.2 85.4"/>
-<path class="cut" d="M513.5 79.0 L513.5 76.3"/>
-<path class="cut" d="M531.8 65.5 L531.8 67.1"/>
-<path class="cut" d="M550.0 59.5 L550.0 58.0"/>
-<path class="ln" d="M404.0 131.2 L550.0 58.0"/>
-<circle class="pole" cx="422.2" cy="122.5" r="4.5"/>
-<circle class="pole" cx="440.5" cy="110.5" r="4.5"/>
-<circle class="pole" cx="458.8" cy="104.5" r="4.5"/>
-<circle class="pole" cx="477.0" cy="97.0" r="4.5"/>
-<circle class="pole" cx="495.2" cy="82.0" r="4.5"/>
-<circle class="pole" cx="513.5" cy="79.0" r="4.5"/>
-<circle class="pole" cx="531.8" cy="65.5" r="4.5"/>
-<circle class="pole" cx="550.0" cy="59.5" r="4.5"/>
-<text class="gr-t pen" x="475" y="240">평균 1.3점 빗나감</text>
-</svg>
-      <figcaption>앞 그림과 같은 점입니다. 빨간 점선은 선이 점을 빗나간 만큼입니다. 가중치 0, 바이어스 20으로 시작해 실제로 계산을 돌린 결과입니다. 3번 고친 뒤에는 가중치 8.2, 바이어스 21.7로 기울기가 지나치게 가파르고 1000번 고친 뒤에는 6.1과 39.2로 앞 그림의 선에 거의 닿습니다.</figcaption>
-    </figure>
-    <p>처음에는 숫자를 아무렇게나 둡니다. 그러면 선이 점을 크게 빗나갑니다. 정답과 예측의 차이를 <strong>오차</strong>(error)라고 합니다. 학습은 오차를 잰 다음 오차가 줄어드는 쪽으로 가중치와 바이어스를 조금씩 고치는 일을 되풀이합니다. 한 번에 정답으로 가지 않고 가운데 그림처럼 지나쳤다가 되돌아오기도 합니다.</p>
-    <p>어느 쪽으로 얼마나 고칠지는 계산으로 구합니다. 숫자 하나를 아주 살짝 바꿨을 때 오차가 얼마나 변하는지를 숫자마다 구하는데 이 값을 <strong>gradient</strong>라고 합니다. 76억 개 숫자의 gradient를 한 번에 구하는 계산법이 역전파(backpropagation)입니다.</p>
-    <p>LLM은 점 대신 문장을 봅니다. 문장 앞부분을 주고 다음에 올 <strong>토큰</strong>(모델이 글을 읽는 단위로, 단어보다 조금 작은 조각)을 맞히게 합니다. 실제 다음 토큰과 예측이 다른 만큼이 오차입니다. Qwen2.5는 최대 18조 개 토큰으로 이 과정을 거쳤습니다. <strong class="hl">학습이 끝나도 바뀌는 것은 빈칸의 숫자뿐이고 식의 모양은 처음 그대로입니다.</strong></p>
-  </section>
-
-  <section>
-    <h2>ChatGPT와 대화하면 그 숫자가 바뀌나요?</h2>
-    <p class="rw-ans">바뀌지 않습니다. 쓰는 동안에는 숫자를 잠가 두고 계산만 합니다.</p>
-    <figure data-figure>
-      <div class="sp">
-        <div class="sp-set panel">
-          <b>학습<small>숫자를 고친다</small></b>
-          <svg class="gr" viewBox="0 0 560 150" role="img" aria-label="학습: 문장 앞부분, 다음 토큰 예측, 정답과 비교, 숫자 고침을 수없이 되풀이한다">
-            <defs><marker id="gr-l1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-            <path class="ln opt" d="M470 49 L470 18 L50 18 L50 43" marker-end="url(#gr-l1)"/>
-            <text class="gr-t pen" x="260" y="40">수없이 되풀이</text>
-            <path class="ln" d="M50 70 L520 70" marker-end="url(#gr-l1)"/>
-            <circle class="stn" cx="50" cy="70" r="19"/><svg class="gr-ic" x="40" y="60" width="20" height="20"><use href="#i-file-text"/></svg>
-            <text class="gr-t s" x="50" y="112">문장</text><text class="gr-t s" x="50" y="131">앞부분</text>
-            <circle class="stn on" cx="190" cy="70" r="19"/><svg class="gr-ic on" x="180" y="60" width="20" height="20"><use href="#i-bot"/></svg>
-            <text class="gr-t s" x="190" y="112">다음 토큰</text><text class="gr-t s" x="190" y="131">예측</text>
-            <circle class="stn" cx="330" cy="70" r="19"/><svg class="gr-ic" x="320" y="60" width="20" height="20"><use href="#i-scale"/></svg>
-            <text class="gr-t s" x="330" y="112">정답과</text><text class="gr-t s" x="330" y="131">비교</text>
-            <circle class="stn" cx="470" cy="70" r="19"/><svg class="gr-ic" x="460" y="60" width="20" height="20"><use href="#i-sliders-horizontal"/></svg>
-            <text class="gr-t s" x="470" y="112">숫자</text><text class="gr-t s" x="470" y="131">고침</text>
-          </svg>
-        </div>
-        <div class="sp-set panel">
-          <b>추론<small>숫자를 그대로 쓴다</small></b>
-          <svg class="gr" viewBox="0 36 560 114" role="img" aria-label="추론: 질문을 받아 잠긴 숫자로 계산하고 답을 낸다">
-            <defs><marker id="gr-l2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 L10 5 L0 10 z" class="gr-head"/></marker></defs>
-            <path class="ln" d="M50 70 L520 70" marker-end="url(#gr-l2)"/>
-            <circle class="stn" cx="50" cy="70" r="19"/><svg class="gr-ic" x="40" y="60" width="20" height="20"><use href="#i-message-square"/></svg>
-            <text class="gr-t s" x="50" y="112">질문</text>
-            <circle class="stn on" cx="260" cy="70" r="19"/><svg class="gr-ic on" x="250" y="60" width="20" height="20"><use href="#i-bot"/></svg>
-            <text class="gr-t s" x="260" y="112">계산</text>
-            <text class="gr-t pen" x="260" y="134">숫자는 잠김</text>
-            <circle class="stn" cx="470" cy="70" r="19"/><svg class="gr-ic" x="460" y="60" width="20" height="20"><use href="#i-message-circle"/></svg>
-            <text class="gr-t s" x="470" y="112">답</text>
-          </svg>
-        </div>
-      </div>
-      <figcaption>초록 단계가 LLM이 계산하는 곳입니다. 학습은 마지막 단계에서 숫자를 고치고 처음으로 돌아가지만 추론에는 숫자를 고치는 단계가 없습니다.</figcaption>
-    </figure>
-    <p>학습이 끝난 모델을 쓰는 일을 <strong>추론</strong>(inference)이라고 합니다. ChatGPT에 질문하는 것도 추론입니다. 대화를 아무리 오래 해도 <mark>모델 파일 속 숫자는 하나도 바뀌지 않습니다.</mark> 앞에서 한 말을 기억하는 것처럼 보이는 건 프로그램이 지난 대화를 매번 입력에 다시 붙여 보내기 때문입니다.</p>
-    <p>학습은 계산을 한꺼번에 많이 하는 칩인 GPU(Graphics Processing Unit)를 많이 모아 오래 돌립니다. 추론 한 번은 훨씬 가볍지만 질문이 올 때마다 되풀이됩니다. 이 시리즈에서 다룰 <strong>LLM 인프라</strong>(LLM을 서버에서 돌리는 데 필요한 장비와 소프트웨어)는 대부분 이 추론을 빠르고 싸게 만드는 방법입니다.</p>
-  </section>
+  <h1>7B 모델 파일 15GB, 열어 보면 무엇이 들어 있을까요?</h1>
+  <ul class="rw-kw"><li>config.json</li><li>텐서</li><li>safetensors</li><li>BF16</li><li>양자화</li><li>MoE</li></ul>
+  <p class="rw-lead">앞 편에서 7B가 모델 안에 든 숫자, 파라미터의 개수라는 걸 봤습니다. Qwen2.5-7B를 받으면 <code>model-00001-of-00004.safetensors</code> 같은 파일 네 개, 모두 15.2GB가 내려옵니다. 76억이라는 개수는 어디서 나올까요? 그 숫자들은 파일 안에 어떤 모양으로 들어 있을까요?</p>
 
   <section>
     <h2>76억 개는 어디서 나오나요?</h2>
     <p class="rw-ans">모델과 함께 올라와 있는 설정 파일의 숫자 몇 개를 곱하고 더하면 나옵니다.</p>
-    <figure data-figure>
+    <figure data-figure data-thumb>
       <div class="ph" style="--n: 1">
         <div class="ph-i"><img src="https://wzaqtubtqwpddouevwbk.supabase.co/storage/v1/object/public/post-images/2026-12-02/f5335d4c.webp" alt="Hugging Face에서 Qwen2.5-7B의 config.json을 연 화면. hidden_size 3584, intermediate_size 18944, num_hidden_layers 28, vocab_size 152064에 빨간 표시" loading="lazy"><span>Qwen2.5-7B의 config.json</span></div>
       </div>
@@ -694,14 +503,6 @@ series_order: 1
   </section>
 
   <section>
-    <h2>회사 문서를 넣으면 이 숫자가 바뀌나요?</h2>
-    <p class="rw-ans">대개는 바뀌지 않습니다. 문서는 모델 밖의 검색 저장소에 넣습니다.</p>
-    <p>"우리 회사 문서를 AI에 넣었다"는 말을 들으면 문서가 76억 개 숫자 속으로 들어간 것처럼 들립니다. 대개는 문서를 조각내 <strong>벡터 DB</strong>라는 검색 저장소에 따로 넣어 둡니다. 질문이 오면 관련된 조각을 찾아 질문과 함께 모델에 건넵니다. 이 방식이 RAG(Retrieval-Augmented Generation)입니다.</p>
-    <p>숫자를 고쳐서 넣는 방법도 있습니다. 모델을 추가로 학습시키는 <strong>파인튜닝</strong>(fine-tuning)입니다. 이때는 GPU 계산이 많이 들고 모델 파일을 새로 저장해야 합니다. RAG는 저장소에 한 줄 더하면 바로 반영됩니다.</p>
-    <p>시험에 빗대면 파라미터는 외워 둔 지식이고 벡터 DB는 오픈북 시험에 들고 들어가는 노트입니다. 다른 점도 있습니다. <strong class="hl">모델의 숫자 속에는 문서가 글자로 들어 있지 않아서 어느 문서에서 배웠는지 출처를 대지 못합니다.</strong> 벡터 DB는 찾은 조각을 그대로 보여 줄 수 있습니다.</p>
-  </section>
-
-  <section>
     <h2>모델 이름의 다른 글자는 어떻게 읽나요?</h2>
     <p class="rw-ans">개수 단위, 저장 형식, 실제로 쓰는 몫을 붙여 둔 것입니다.</p>
     <figure data-figure>
@@ -792,10 +593,7 @@ print(header["model.embed_tokens.weight"])
       <li><a href="https://huggingface.co/Qwen/Qwen2.5-7B">Qwen/Qwen2.5-7B, Hugging Face</a> — 모델 카드, config.json, safetensors 파일</li>
       <li><a href="https://huggingface.co/Qwen/Qwen2.5-72B">Qwen/Qwen2.5-72B</a>, <a href="https://huggingface.co/Qwen/Qwen2.5-14B">Qwen2.5-14B</a>, <a href="https://huggingface.co/Qwen/Qwen2.5-0.5B">Qwen2.5-0.5B</a> — config.json</li>
       <li><a href="https://huggingface.co/Qwen/Qwen3.8-27B-FP8">Qwen/Qwen3.8-27B-FP8</a>, <a href="https://huggingface.co/Qwen/Qwen3.8-2.4T-A95B">Qwen/Qwen3.8-2.4T-A95B</a> — 모델 이름과 파라미터 수</li>
-      <li><a href="https://qwenlm.github.io/blog/qwen2.5/">Qwen2.5: A Party of Foundation Models</a> — 사전 학습 18조 토큰</li>
       <li><a href="https://github.com/huggingface/safetensors">huggingface/safetensors</a> — 파일 형식(8바이트 길이, JSON 목차, 숫자 덩어리)</li>
-      <li><a href="https://developers.google.com/machine-learning/crash-course/linear-regression/gradient-descent">Google Machine Learning Crash Course, Gradient descent</a></li>
-      <li><a href="https://wordpress.org/photos/photo/6826833595/">WordPress Photo Directory</a> (<a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>) — 오디오 믹서 사진</li>
     </ul>
   </section>
 </div>
