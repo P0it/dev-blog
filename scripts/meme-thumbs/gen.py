@@ -50,7 +50,7 @@ P = {
  7: ("aliens.jpg", "full", (50, 20), "RAG", "LLM은 우리 회사<br>규정을 <em>모른다</em>",
      [("labA", .5, .1, 1100, 50, "회사 규정? 학습할 때 봤겠지")]),
  8: ("boyfriend.jpg", "full", (50, 40), "Agentic RAG", "검색할지 말지<br><em>LLM이</em> 정한다",
-     [("lab", .24, .5, 300, 36, "필요할 때만<br>검색"), ("lab", .56, .22, 200, 40, "LLM"), ("lab", .84, .36, 300, 36, "무조건<br>한 번 검색")]),
+     [("lab", .24, .3, 300, 36, "필요할 때만<br>검색"), ("lab", .56, .22, 200, 40, "LLM"), ("lab", .84, .36, 300, 36, "무조건<br>한 번 검색")]),
  9: ("scooby.jpg", "split", None, "LangChain create_agent", "create_agent<br>벗겨 보니 <em>반복문</em>",
      [("lab", .25, .1, 220, 28, "create_agent"), ("lab", .25, .6, 220, 28, "while 반복문")]),
  10: ("exit.jpg", "split", None, "LangGraph", "Agent 흐름은<br><em>내가</em> 정한다",
@@ -91,13 +91,13 @@ css = f"""
 *{{box-sizing:border-box}} body{{margin:0;background:#000}}
 .th{{position:relative;width:{W}px;height:{H}px;overflow:hidden;background:#0e0f10}}
 .bg{{position:absolute;background-repeat:no-repeat}}
-.shade{{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.6) 40%,rgba(0,0,0,0) 70%)}}
-.k{{position:absolute;bottom:232px;font:22px PX;color:#fff;letter-spacing:-.01em;white-space:nowrap}}
-.k:before{{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:#69C5AA;margin-right:10px;vertical-align:1px}}
+.shade{{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.66) 48%,rgba(0,0,0,0) 78%)}}
+.k{{position:absolute;bottom:300px;font:34px PX;color:#fff;letter-spacing:-.01em;white-space:nowrap}}
+.k:before{{content:'';display:inline-block;width:18px;height:18px;border-radius:50%;background:#69C5AA;margin-right:10px;vertical-align:1px}}
 .k i{{font-style:normal;color:rgba(255,255,255,.55);margin-left:10px}}
-.h{{position:absolute;bottom:56px;font-family:PB;font-size:78px;line-height:1.14;letter-spacing:-.04em;color:#fff}}
+.h{{position:absolute;bottom:52px;font-family:PB;font-size:104px;line-height:1.1;letter-spacing:-.04em;color:#fff}}
 .h em{{font-style:normal;color:#69C5AA}}
-.sp .k{{bottom:auto;top:60px}} .sp .h{{font-size:64px;bottom:60px}}
+.sp .k{{bottom:auto;top:56px;font-size:30px}} .sp .h{{font-size:80px;bottom:56px}}
 .lab{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PB;color:#fff;-webkit-text-stroke:8px #000;paint-order:stroke fill;line-height:1.12;letter-spacing:-.02em}}
 .bub{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;letter-spacing:-.02em}}
 .cov{{position:absolute;transform:translate(-50%,-50%);text-align:center;font-family:PX;color:#111;line-height:1.2;background:#fff;border-radius:40px;padding:16px 10px}}
@@ -106,7 +106,8 @@ out = []
 ENTRIES = [(n, "AI Agent, 기초부터 하나씩", n, v) for n, v in sorted(P.items())] + [(k, sn, num, v) for k, (sn, num, v) in P_OTHER.items()]
 for n, series_name, num, (f, mode, pos, kw, head, labs) in ENTRIES:
     (iw, ih), url = data(f)
-    kick = f'<div class="k">{series_name} · {num}<i>{kw}</i></div>'
+    # 목록에서 1/3 크기로 줄어도 읽히게 윗줄은 짧게 — 시리즈 이름은 목록·글 페이지에 이미 있다(2026-12-02)
+    kick = f'<div class="k">#{num}<i>{kw}</i></div>'
     if mode == "split":
         s = H / ih; dw = iw * s; ox, oy = 0, 0
         bg = f'<div class="bg" style="left:0;top:0;width:{dw:.0f}px;height:{H}px;background-image:url({url});background-size:100% 100%"></div>'
