@@ -1,9 +1,12 @@
 # humanize-korean — 레포에 넣은 사본
 
 - 출처: https://github.com/epoko77-ai/im-not-ai (MIT, `LICENSE` 참고)
-- 버전: 2.3.2 (`plugin.json`), 2026-10-13 에 플러그인 캐시에서 복사
+- 버전: 2.4.8 (`plugin.json`), 2026-12-03 에 저장소 `main`(e9793d7) clone 에서 복사. 처음 넣은 건 2.3.2(2026-10-13)
 - 넣은 것: 런타임 에이전트 3종(`.claude/agents/humanize-{monolith,diagnostician,finalizer}.md`),
   스킬 4종(`.claude/skills/humanize{,-korean,-scan,-redo}`), 스크립트(`.claude/scripts/*.py`)
+- 2.4 에서 늘어난 것: 어휘 레이어(`scripts/lexical_layer.py`, `skills/humanize-korean/references/lexicon.json`).
+  shim 이 원문에서 어색한 낱말을 찾아 `[어휘 점검]` 블록으로 monolith 에 넘긴다.
+  에이전트 3종과 `LICENSE` 는 2.3.2 와 같다. 저장소의 나머지 에이전트(taxonomist 등)는 윤문기를 개발할 때 쓰는 것이라 넣지 않는다.
 
 ## 왜 플러그인이 아니라 사본인가
 
